@@ -30,9 +30,10 @@ Feature: Orders and claims export sent by email
     * def createLatePiece = read('classpath:thunderjet/mod-data-export-spring/features/util/export-claims/exportClaimUtils.feature@CreateLatePieceForVendor')
 
     * def decodeBase64 = function(data) { return new java.lang.String(java.util.Base64.getDecoder().decode(data), 'UTF-8') + '' }
-    * def mailpitUrl = karate.get('mailpitUrl', null)
-    * def smtpHost = karate.get('smtpHost', 'mailpit')
-    * def smtpPort = karate.get('smtpPort', 1025)
+    # From karate-config-<env>.js, or from system properties (set by MailpitContainer, -Dmailpit.container=true)
+    * def mailpitUrl = karate.get('mailpitUrl', karate.properties['mailpitUrl'] || null)
+    * def smtpHost = karate.get('smtpHost', karate.properties['smtpHost'] || 'mailpit')
+    * def smtpPort = karate.get('smtpPort', karate.properties['smtpPort'] ? parseInt(karate.properties['smtpPort']) : 1025)
     * def useMailpit = mailpitUrl != null
     # Stored email status: DELIVERED through Mailpit; without an SMTP setting mod-email stores FAILURE
     * def expectedStatus = useMailpit ? 'DELIVERED' : 'FAILURE'
