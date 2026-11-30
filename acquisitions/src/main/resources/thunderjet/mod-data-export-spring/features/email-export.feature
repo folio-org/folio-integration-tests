@@ -50,7 +50,7 @@ Feature: Orders and claims export sent by email
     * def emailTo = 'vendor@example.com'
     * def emailBcc = ['bcc1@example.com', 'bcc2@example.com']
 
-    # One template for the orders export and one for the claims export (Mustache, plain text)
+    # One template for the orders export and one for the claims export (Mustache; the worker always requests text/html)
     * def templateHeader = 'Order{{#orders}} {{order.poNumber}}{{/orders}}'
     * def orderingBody = 'Vendor: {{organization.name}}|{{#orders}}{{#orderLines}}{{orderLine.poLineNumber}}:{{orderLine.titleOrPackage}};{{/orderLines}}{{/orders}}'
     * def claimingBody = 'Vendor: {{organization.name}}|{{#orders}}{{#orderLines}}{{orderLine.poLineNumber}}:{{#orderLine.pieces}}[{{title}}|{{enumeration}}|{{chronology}}|{{displaySummary}}|{{receiptDate}}|{{externalNote}}]{{/orderLine.pieces}};{{/orderLines}}{{/orders}}'
@@ -92,7 +92,7 @@ Feature: Orders and claims export sent by email
     * match email.bcc contains only emailBcc
     * match email.header == 'Order ' + poNumber
     * match email.body == 'Vendor: ' + orgName + '|' + poLineNumber + ':Claiming Test package;'
-    * match email.outputFormat == 'text/plain'
+    * match email.outputFormat == 'text/html'
     * match email.attachments == '#[1]'
     * match email.attachments[0].contentType == 'application/EDIFACT'
     * match email.attachments[0].name == '#regex .+\\.edi'
@@ -149,8 +149,8 @@ Feature: Orders and claims export sent by email
     * def v = call createOrganization { id: '#(orgId)', code: '#(orgName)', name: '#(orgName)', isVendor: true }
     * def ediEmail = ediEmailOf(claimingTemplateId)
     * table configs
-      | configId | configName       | vendorId | transmissionMethod | fileFormat | defaultAcquisitionMethods              | ediEmail |
-      | configId | "EMAIL_CLAIMS_1" | orgId    | "Email"            | "EDI"      | ["#(globalApprovalPlanAcqMethodId)"]   | ediEmail |
+      | configId | configName       | vendorId | transmissionMethod | fileFormat | defaultAcquisitionMethods              | ediEmail | accountNoList    |
+      | configId | "EMAIL_CLAIMS_1" | orgId    | "Email"            | "EDI"      | ["#(globalApprovalPlanAcqMethodId)"]   | ediEmail | ["EMAIL-ACC"]    |
     * def v = call createIntegrationDetails configs
     * table pieces
       | orgId | poNumber | poLineNumber | acqMethodId                   | pieceId | currentDate |
@@ -195,8 +195,8 @@ Feature: Orders and claims export sent by email
     * def v = call createOrganization { id: '#(orgId)', code: '#(orgName)', name: '#(orgName)', isVendor: true }
     * def ediEmail = ediEmailOf(claimingTemplateId)
     * table configs
-      | configId | configName       | vendorId | transmissionMethod | fileFormat | defaultAcquisitionMethods              | ediEmail |
-      | configId | "EMAIL_CLAIMS_2" | orgId    | "Email"            | "CSV"      | ["#(globalApprovalPlanAcqMethodId)"]   | ediEmail |
+      | configId | configName       | vendorId | transmissionMethod | fileFormat | defaultAcquisitionMethods              | ediEmail | accountNoList    |
+      | configId | "EMAIL_CLAIMS_2" | orgId    | "Email"            | "CSV"      | ["#(globalApprovalPlanAcqMethodId)"]   | ediEmail | ["EMAIL-ACC"]    |
     * def v = call createIntegrationDetails configs
     * def late = call createLatePiece { orgId: '#(orgId)', poNumber: '#(poNumber)', poLineNumber: '#(poLineNumber)', acqMethodId: '#(globalApprovalPlanAcqMethodId)', pieceId: '#(pieceId1)', currentDate: '#(currentDate)' }
 

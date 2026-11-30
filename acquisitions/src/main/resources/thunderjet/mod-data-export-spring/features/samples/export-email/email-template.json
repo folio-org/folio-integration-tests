@@ -2,7 +2,7 @@
   "id": "#(templateId)",
   "description": "#(templateDescription)",
   "outputFormats": [
-    "text/plain"
+    "text/html"
   ],
   "templateResolver": "mustache",
   "localizedTemplates": {

@@ -204,7 +204,8 @@ Feature: Helpers for the orders and claims export sent by email
     * match message.From.Address == from
     * match message.To[0].Address == to
     * match karate.map(message.Bcc, x => x.Address) contains only bcc
-    * match message.Text contains body
+    # HTML-only email: depending on the Mailpit version the body is in HTML only or also in Text
+    * match (message.Text + ' ' + message.HTML) contains body
     * match message.Attachments == '#[1]'
     * def fileNamePattern = '#regex .+\\.' + fileExtension
     * match message.Attachments[0].FileName == fileNamePattern
