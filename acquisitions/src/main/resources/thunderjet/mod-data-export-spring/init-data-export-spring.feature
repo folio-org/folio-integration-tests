@@ -23,6 +23,8 @@ Feature: Initialize mod-data-export-spring integration tests
       | 'mod-inventory'             |
       | 'mod-data-export-spring'    |
       | 'mod-data-export-worker'    |
+      | 'mod-email'                 |
+      | 'mod-template-engine'       |
 
     * table userPermissions
       | name                                                          |
@@ -31,6 +33,7 @@ Feature: Initialize mod-data-export-spring integration tests
       | 'finance.funds.item.post'                                     |
       | 'data-export.config.collection.get'                           |
       | 'data-export.config.item.delete'                              |
+      | 'data-export.config.item.execute'                             |
       | 'data-export.config.item.get'                                 |
       | 'data-export.config.item.post'                                |
       | 'data-export.config.item.put'                                 |
@@ -55,6 +58,12 @@ Feature: Initialize mod-data-export-spring integration tests
       | 'organizations.organizations.item.post'                       |
       | 'organizations.organizations.item.put'                        |
       | 'pieces.send-claims.collection.post'                          |
+      | 'templates.item.post'                                         |
+      | 'email.message.collection.get'                                |
+      | 'email.settings.collection.get'                               |
+      | 'email.settings.item.get'                                     |
+      | 'email.settings.item.post'                                    |
+      | 'email.settings.item.put'                                     |
 
     # testAdmin is only used to initialize global data
     * table adminPermissions

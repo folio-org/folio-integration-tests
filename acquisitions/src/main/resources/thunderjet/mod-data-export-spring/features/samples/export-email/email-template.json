@@ -1,0 +1,14 @@
+{
+  "id": "#(templateId)",
+  "description": "#(templateDescription)",
+  "outputFormats": [
+    "text/plain"
+  ],
+  "templateResolver": "mustache",
+  "localizedTemplates": {
+    "en": {
+      "header": "#(templateHeader)",
+      "body": "#(templateBody)"
+    }
+  }
+}

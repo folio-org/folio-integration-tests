@@ -1,5 +1,5 @@
 Feature: Create organization integration details
-  # parameters: vendorId, tenantId?, configId?, configName?, transmissionMethod?, fileFormat?, accountNoList?, defaultAcquisitionMethods?, ftpFormat?
+  # parameters: vendorId, tenantId?, configId?, configName?, transmissionMethod?, fileFormat?, accountNoList?, defaultAcquisitionMethods?, ftpFormat?, ediEmail?
 
   Background:
     * url baseUrl
@@ -19,6 +19,7 @@ Feature: Create organization integration details
     * def ftpFormat = karate.get('ftpFormat', "FTP")
     * def ftpDirectory  = (ftpFormat == "FTP" ? "" : "/ftp") + "/files"
     * def serverAddress = (ftpFormat == "FTP" ? "" : "s") + ftpUrl
+    * def ediEmail = karate.get('ediEmail', null)
 
     * set config.tenantId = tenantId
     * set config.id = configId
@@ -31,6 +32,7 @@ Feature: Create organization integration details
     * set config.exportTypeSpecificParameters.vendorEdiOrdersExportConfig.ediFtp.ftpFormat = ftpFormat
     * set config.exportTypeSpecificParameters.vendorEdiOrdersExportConfig.ediFtp.orderDirectory = ftpDirectory
     * set config.exportTypeSpecificParameters.vendorEdiOrdersExportConfig.ediFtp.serverAddress = serverAddress
+    * if (ediEmail != null) config.exportTypeSpecificParameters.vendorEdiOrdersExportConfig.ediEmail = ediEmail
 
     Given path 'data-export-spring/configs'
     And request config

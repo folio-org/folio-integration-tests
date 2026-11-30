@@ -1,0 +1,32 @@
+{
+  "id": "#(configId)",
+  "tenant": "#(testTenant)",
+  "schedulePeriod": "NONE",
+  "type": "EDIFACT_ORDERS_EXPORT",
+  "exportTypeSpecificParameters": {
+    "vendorEdiOrdersExportConfig": {
+      "exportConfigId": "#(configId)",
+      "vendorId": "#(vendorId)",
+      "integrationType": "Ordering",
+      "transmissionMethod": "Email",
+      "fileFormat": "#(fileFormat)",
+      "ediConfig": {
+        "vendorEdiType": "31B/US-SAN",
+        "vendorEdiCode": "VENDOR-EDI-CODE",
+        "libEdiCode": "LIB-EDI-CODE",
+        "libEdiType": "31B/US-SAN",
+        "ediNamingConvention": "{organizationCode}-{integrationName}-{exportJobEndDate}",
+        "sendAccountNumber": false,
+        "supportOrder": true,
+        "supportInvoice": false,
+        "defaultAcquisitionMethods": "#(defaultAcquisitionMethods)"
+      },
+      "ediSchedule": {
+        "enableScheduledExport": false
+      },
+      "ediEmail": "#(ediEmail)",
+      "configName": "#(configName)",
+      "isDefaultConfig": true
+    }
+  }
+}
