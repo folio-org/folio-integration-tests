@@ -126,12 +126,12 @@ Feature: Scenarios that are primarily focused around exporting list data
     Then status 200
     And match $.fields == ['users.username', 'users.active', 'users.barcode']
 
-  Scenario: Export test - MARC bib - MARC tag fields
-    # A MARC-tag list: the export fields include dynamic MARC synthetic columns (tag-only and subfield),
-    # which are not declared on the entity type and must be recognized and preserved through the export
-    # column filter (ListExportService.addSyntheticColumns).
+  Scenario: Export test - MARC bib - MARC tag fields and byte positions
+    # A MARC-tag list: the export fields include dynamic MARC synthetic columns (tag-only, subfield, control-field
+    # byte position, and leader byte position), which are not declared on the entity type and must be recognized
+    # and preserved through the export column filter (ListExportService.addSyntheticColumns).
     * def listRequest = read('classpath:athena/mod-lists/features/samples/marc-list.json')
-    * def fields = ['instance.id', 'marc_bib.marc_245', 'marc_bib.marc_245_a']
+    * def fields = ['instance.id', 'marc_bib.marc_245', 'marc_bib.marc_245_a', 'marc_bib.marc_008_p06', 'marc_bib.marc_ldr_p06']
     * def exportResult = call read('classpath:athena/mod-lists/features/util/export-list.feature')
     * def exportId = exportResult.exportId
     * def listId = exportResult.listId
@@ -139,7 +139,7 @@ Feature: Scenarios that are primarily focused around exporting list data
     Given path 'lists', listId, 'exports', exportId
     When method GET
     Then status 200
-    And match $.fields == ['instance.id', 'marc_bib.marc_245', 'marc_bib.marc_245_a']
+    And match $.fields == ['instance.id', 'marc_bib.marc_245', 'marc_bib.marc_245_a', 'marc_bib.marc_008_p06', 'marc_bib.marc_ldr_p06']
 
   Scenario: Export test - Instance - All columns
     * def listRequest = read('classpath:athena/mod-lists/features/samples/instance-list.json')

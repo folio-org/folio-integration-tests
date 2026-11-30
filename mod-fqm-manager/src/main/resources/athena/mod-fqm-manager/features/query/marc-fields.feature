@@ -13,6 +13,14 @@ Feature: Query dynamic MARC fields
     * def marcTitle = 'Integration MARC title'
     * def marcStatement = 'an integration statement'
 
+    # Byte-position fields: the seeded record carries
+    #   leader '00000nam a2200000 c 4500'
+    #   008    '260101s2026    nyua   j      000 1 eng d' (40 bytes; 06 = 's', 35-37 = 'eng', 38 = blank)
+    #   006    'aa   j      000 1d' and 'ab   j      001 0d' (same 00 = 'a', different 01 = 'a'/'b')
+    # Leader byte-position values like 'a' are common, so these queries are scoped to the seeded instance to stay
+    # independent of any other MARC records in the tenant.
+    * def scopedToMarcInstance = function(condition) { return '{"$and":[{"instance.id":{"$eq":"' + marcInstanceId + '"}},' + condition + ']}' }
+
   Scenario: Tag-only MARC field returns every subfield value for the tag
     * def fqlQuery = '{"marc_bib.marc_245":{"$eq":"' + marcTitle + '"}}'
     Given path 'query'
@@ -145,3 +153,170 @@ Feature: Query dynamic MARC fields
     When method GET
     Then status 200
     And match response.totalRecords == 0
+
+  # ---- Control-field byte positions ----------------------------------------------------------------------------
+
+  Scenario: Control-field single position matches the byte at that position
+    * def fqlQuery = scopedToMarcInstance('{"marc_bib.marc_008_p06":{"$eq":"s"}}')
+    Given path 'query'
+    And params { entityTypeId: '#(marcBibEntityTypeId)', query: '#(fqlQuery)', fields: ['instance.id', 'marc_bib.marc_008_p06'] }
+    And retry until response.totalRecords == 1
+    When method GET
+    Then status 200
+    And match response.content[0]['instance.id'] == marcInstanceId
+    And match response.content[0]['marc_bib.marc_008_p06'] == ['s']
+
+  Scenario: Control-field position range matches the bytes in that range
+    * def fqlQuery = scopedToMarcInstance('{"marc_bib.marc_008_p35_37":{"$eq":"eng"}}')
+    Given path 'query'
+    And params { entityTypeId: '#(marcBibEntityTypeId)', query: '#(fqlQuery)', fields: ['instance.id', 'marc_bib.marc_008_p35_37'] }
+    And retry until response.totalRecords == 1
+    When method GET
+    Then status 200
+    And match response.content[0]['instance.id'] == marcInstanceId
+    And match response.content[0]['marc_bib.marc_008_p35_37'] == ['eng']
+
+  Scenario: Control-field positions exclude non-matching values and match blanks as #
+    # Confirm the record is indexed first, so the negative check below is not a false pass caused by indexing lag.
+    * def presentQuery = scopedToMarcInstance('{"marc_bib.marc_008_p06":{"$eq":"s"}}')
+    Given path 'query'
+    And params { entityTypeId: '#(marcBibEntityTypeId)', query: '#(presentQuery)', fields: ['instance.id'] }
+    And retry until response.totalRecords == 1
+    When method GET
+    Then status 200
+
+    # Wrong value: 008/35-37 is 'eng', so 'fre' must not match.
+    * def missValue = scopedToMarcInstance('{"marc_bib.marc_008_p35_37":{"$eq":"fre"}}')
+    Given path 'query'
+    And params { entityTypeId: '#(marcBibEntityTypeId)', query: '#(missValue)', fields: ['instance.id'] }
+    When method GET
+    Then status 200
+    And match response.totalRecords == 0
+
+    # Blank single position: 008/38 is a space in the record and is queried as '#'.
+    * def blankPosition = scopedToMarcInstance('{"marc_bib.marc_008_p38":{"$eq":"#"}}')
+    Given path 'query'
+    And params { entityTypeId: '#(marcBibEntityTypeId)', query: '#(blankPosition)', fields: ['instance.id'] }
+    When method GET
+    Then status 200
+    And match response.totalRecords == 1
+    And match response.content[0]['instance.id'] == marcInstanceId
+
+    # Blank range: 008/11-14 (Date 2) is four spaces, queried as one '#' per position.
+    * def blankRange = scopedToMarcInstance('{"marc_bib.marc_008_p11_14":{"$eq":"####"}}')
+    Given path 'query'
+    And params { entityTypeId: '#(marcBibEntityTypeId)', query: '#(blankRange)', fields: ['instance.id'] }
+    When method GET
+    Then status 200
+    And match response.totalRecords == 1
+    And match response.content[0]['instance.id'] == marcInstanceId
+
+  Scenario: Control-field position past the tag's specified length is accepted but holds no value
+    # An 008 is 40 bytes (00-39). The grammar has no per-tag maximum, so marc_008_p40 is a valid field (it exists to
+    # find malformed overlong 008s), but on a well-formed 008 it has no value.
+    * def presentQuery = scopedToMarcInstance('{"marc_bib.marc_008_p06":{"$eq":"s"}}')
+    Given path 'query'
+    And params { entityTypeId: '#(marcBibEntityTypeId)', query: '#(presentQuery)', fields: ['instance.id'] }
+    And retry until response.totalRecords == 1
+    When method GET
+    Then status 200
+
+    * def hasValueQuery = scopedToMarcInstance('{"marc_bib.marc_008_p40":{"$empty":false}}')
+    Given path 'query'
+    And params { entityTypeId: '#(marcBibEntityTypeId)', query: '#(hasValueQuery)', fields: ['instance.id'] }
+    When method GET
+    Then status 200
+    And match response.totalRecords == 0
+
+    * def emptyQuery = scopedToMarcInstance('{"marc_bib.marc_008_p40":{"$empty":true}}')
+    Given path 'query'
+    And params { entityTypeId: '#(marcBibEntityTypeId)', query: '#(emptyQuery)', fields: ['instance.id', 'marc_bib.marc_008_p40'] }
+    When method GET
+    Then status 200
+    And match response.totalRecords == 1
+    And match response.content[0]['instance.id'] == marcInstanceId
+    # No value: null, absent, or an empty array, depending on how empty MARC values are serialized.
+    And match response.content[0] contains { 'marc_bib.marc_008_p40': '##[0]' }
+
+  Scenario: Control-field positions can be retrieved as result columns
+    * def fqlQuery = '{"instance.id":{"$eq":"' + marcInstanceId + '"}}'
+    Given path 'query'
+    And params { entityTypeId: '#(marcBibEntityTypeId)', query: '#(fqlQuery)', fields: ['instance.id', 'marc_bib.marc_008_p06', 'marc_bib.marc_008_p07_10', 'marc_bib.marc_008_p35_37'] }
+    And retry until response.totalRecords == 1
+    When method GET
+    Then status 200
+    And match response.content[0]['instance.id'] == marcInstanceId
+    And match response.content[0]['marc_bib.marc_008_p06'] == ['s']
+    And match response.content[0]['marc_bib.marc_008_p07_10'] == ['2026']
+    And match response.content[0]['marc_bib.marc_008_p35_37'] == ['eng']
+
+  Scenario: Repeated control field suppresses duplicate bytes at a position
+    # The two seeded 006s differ as whole fields (so SRS indexes both rows), but share 006/00 = 'a'. Retrieving
+    # 006/00 must return 'a' once, not once per 006; 006/01 differs ('a' vs 'b'), proving both 006s are indexed.
+    * def fqlQuery = scopedToMarcInstance('{"marc_bib.marc_006_p00":{"$eq":"a"}}')
+    Given path 'query'
+    And params { entityTypeId: '#(marcBibEntityTypeId)', query: '#(fqlQuery)', fields: ['instance.id', 'marc_bib.marc_006_p00', 'marc_bib.marc_006_p01'] }
+    And retry until response.totalRecords == 1
+    When method GET
+    Then status 200
+    And match response.content[0]['instance.id'] == marcInstanceId
+    And match response.content[0]['marc_bib.marc_006_p00'] == ['a']
+    And match response.content[0]['marc_bib.marc_006_p01'] contains only ['a', 'b']
+
+  # ---- Leader byte positions -----------------------------------------------------------------------------------
+
+  Scenario: Leader position aligning with a stored column matches and is retrievable
+    # marc_indexers_leader stores 06 in its own column (p_06).
+    * def fqlQuery = scopedToMarcInstance('{"marc_bib.marc_ldr_p06":{"$eq":"a"}}')
+    Given path 'query'
+    And params { entityTypeId: '#(marcBibEntityTypeId)', query: '#(fqlQuery)', fields: ['instance.id', 'marc_bib.marc_ldr_p06'] }
+    And retry until response.totalRecords == 1
+    When method GET
+    Then status 200
+    And match response.content[0]['instance.id'] == marcInstanceId
+    And match response.content[0]['marc_bib.marc_ldr_p06'] == ['a']
+
+    * def missValue = scopedToMarcInstance('{"marc_bib.marc_ldr_p06":{"$eq":"c"}}')
+    Given path 'query'
+    And params { entityTypeId: '#(marcBibEntityTypeId)', query: '#(missValue)', fields: ['instance.id'] }
+    When method GET
+    Then status 200
+    And match response.totalRecords == 0
+
+  Scenario: Leader position range spanning stored column boundaries matches and is retrievable
+    # 05-07 crosses the p_05, p_06 and p_07 columns; 17-19 also crosses columns and includes stored blanks ('#').
+    * def fqlQuery = scopedToMarcInstance('{"marc_bib.marc_ldr_p05_07":{"$eq":"nam"}}')
+    Given path 'query'
+    And params { entityTypeId: '#(marcBibEntityTypeId)', query: '#(fqlQuery)', fields: ['instance.id', 'marc_bib.marc_ldr_p05_07', 'marc_bib.marc_ldr_p17_19'] }
+    And retry until response.totalRecords == 1
+    When method GET
+    Then status 200
+    And match response.content[0]['instance.id'] == marcInstanceId
+    And match response.content[0]['marc_bib.marc_ldr_p05_07'] == ['nam']
+    And match response.content[0]['marc_bib.marc_ldr_p17_19'] == ['#c#']
+
+  Scenario: Leader position 23 is not stored and returns empty
+    # The seeded leader's byte 23 is '0', but marc_indexers_leader does not store position 23, so it has no value.
+    * def presentQuery = scopedToMarcInstance('{"marc_bib.marc_ldr_p06":{"$eq":"a"}}')
+    Given path 'query'
+    And params { entityTypeId: '#(marcBibEntityTypeId)', query: '#(presentQuery)', fields: ['instance.id'] }
+    And retry until response.totalRecords == 1
+    When method GET
+    Then status 200
+
+    * def valueQuery = scopedToMarcInstance('{"marc_bib.marc_ldr_p23":{"$eq":"0"}}')
+    Given path 'query'
+    And params { entityTypeId: '#(marcBibEntityTypeId)', query: '#(valueQuery)', fields: ['instance.id'] }
+    When method GET
+    Then status 200
+    And match response.totalRecords == 0
+
+    * def emptyQuery = scopedToMarcInstance('{"marc_bib.marc_ldr_p23":{"$empty":true}}')
+    Given path 'query'
+    And params { entityTypeId: '#(marcBibEntityTypeId)', query: '#(emptyQuery)', fields: ['instance.id', 'marc_bib.marc_ldr_p23'] }
+    When method GET
+    Then status 200
+    And match response.totalRecords == 1
+    And match response.content[0]['instance.id'] == marcInstanceId
+    # No value: null, absent, or an empty array, depending on how empty MARC values are serialized.
+    And match response.content[0] contains { 'marc_bib.marc_ldr_p23': '##[0]' }
