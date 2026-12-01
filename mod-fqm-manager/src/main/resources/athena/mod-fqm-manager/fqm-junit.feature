@@ -4,6 +4,10 @@ Feature: mod-fqm-manager integration tests
   Background:
     * url baseUrl
     * table modules
+      | 'mod-data-import'           |
+      | 'mod-di-converter-storage'  |
+      | 'mod-inventory'             |
+      | 'mod-source-record-manager' |
       | name                        |
       | 'mod-login'                 |
       | 'mod-permissions'           |
@@ -29,6 +33,19 @@ Feature: mod-fqm-manager integration tests
       | 'mod-tags'                  |
 
     * table userPermissions
+      | 'change-manager.jobExecutions.children.collection.get'             |
+      | 'converter-storage.actionprofile.post'                             |
+      | 'converter-storage.jobprofile.post'                                |
+      | 'converter-storage.mappingprofile.post'                            |
+      | 'converter-storage.matchprofile.post'                              |
+      | 'data-import.assembleStorageFile.post'                             |
+      | 'data-import.uploadDefinitions.item.get'                           |
+      | 'data-import.uploadDefinitions.processFiles.item.post'             |
+      | 'data-import.uploadUrl.item.get'                                   |
+      | 'data-import.uploaddefinitions.post'                               |
+      | 'inventory-storage.authorities.item.delete'                        |
+      | 'inventory.instances.item.post'                                    |
+      | 'metadata-provider.jobExecutions.collection.get'                   |
       | name                                                               |
       | 'accounts.collection.get'                                          |
       | 'acquisitions-units.units.collection.get'                          |
@@ -160,6 +177,7 @@ Feature: mod-fqm-manager integration tests
       | 'source-storage.records.collection.get'                            |
       | 'source-storage.records.post'                                      |
       | 'source-storage.snapshots.post'                                    |
+      | 'source-storage.source-records.collection.get'                     |
       | 'tags.collection.get'                                              |
       | 'transfers.collection.get'                                         |
       | 'user-tenants.collection.get'                                      |

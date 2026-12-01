@@ -44,6 +44,9 @@ public class ModFqmManagerTest extends TestBaseEureka {
                         "query/operators-array",
                         "query/per-entity-type",
                         "query/marc-fields",
+                        "query/marc-byte-positions-srs",
+                        "query/marc-byte-positions-instance",
+                        "query/marc-byte-positions-authority",
                         "query/special-field-tests",
                         "query/validation",
                         "consortia/consortia-fqm"
