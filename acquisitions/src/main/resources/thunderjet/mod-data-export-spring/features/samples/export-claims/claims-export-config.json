@@ -9,15 +9,7 @@
       "integrationType": "Claiming",
       "transmissionMethod": "#(transmissionMethod)",
       "fileFormat": "#(fileFormat)",
-      "ediConfig": {
-        "vendorEdiType": "31B/US-SAN",
-        "vendorEdiCode": "VENDOR-EDI-CODE",
-        "libEdiCode": "LIB-EDI-CODE",
-        "libEdiType": "31B/US-SAN",
-        "ediNamingConvention": "{organizationCode}-{integrationName}-{exportJobEndDate}",
-        "sendAccountNumber": false,
-        "defaultAcquisitionMethods": "#(defaultAcquisitionMethods)"
-      },
+      "ediConfig": "#(ediConfig)",
       "ediFtp": {
         "ftpConnMode": "Active",
         "ftpFormat": "#(ftpFormat)",
