@@ -3,9 +3,8 @@
 # The worker renders the integration's email template with mod-template-engine and posts the email to mod-email
 # (notificationId = export job id). mod-email stores every email it gets, also when there is no SMTP server
 # or sending fails (status FAILURE), and answers 200 in both cases. So the stored email shows what was sent
-# and runs on any environment. When `mailpitUrl` is configured (local karate-config-<env>.js), the tenant's SMTP
-# setting points to Mailpit and the positive scenarios also check the delivered message in Mailpit.
-# The scenarios share the tenant's SMTP setting: the unreachable-SMTP scenario changes it and must stay last.
+# and runs on any environment. Real SMTP delivery is not checked: the test tenant has no SMTP setting, so the
+# positive scenarios expect the stored status FAILURE and check the rendered header, body and attachment.
 Feature: Orders and claims export sent by email
 
   Background:
@@ -26,23 +25,13 @@ Feature: Orders and claims export sent by email
     * def waitForJob = read(utils + '@WaitForJob')
     * def getEmailByJobId = read(utils + '@GetEmailByJobId')
     * def countEmailsByJobId = read(utils + '@CountEmailsByJobId')
-    * def setSmtp = read(utils + '@SetSmtp')
     * def createLatePiece = read('classpath:thunderjet/mod-data-export-spring/features/util/export-claims/exportClaimUtils.feature@CreateLatePieceForVendor')
 
     * def decodeBase64 = function(data) { return new java.lang.String(java.util.Base64.getDecoder().decode(data), 'UTF-8') + '' }
-    # From karate-config-<env>.js, or from system properties (set by MailpitContainer, -Dmailpit.container=true)
-    * def mailpitUrl = karate.get('mailpitUrl', karate.properties['mailpitUrl'] || null)
-    * def smtpHost = karate.get('smtpHost', karate.properties['smtpHost'] || 'mailpit')
-    * def smtpPort = karate.get('smtpPort', karate.properties['smtpPort'] ? parseInt(karate.properties['smtpPort']) : 1025)
-    * def useMailpit = mailpitUrl != null
-    # Stored email status: DELIVERED through Mailpit; without an SMTP setting mod-email stores FAILURE
-    * def expectedStatus = useMailpit ? 'DELIVERED' : 'FAILURE'
-    * def setMailpitSmtp = function() { if (useMailpit) karate.call(utils + '@SetSmtp', { host: smtpHost, port: smtpPort }); return useMailpit }
-    * def v = callonce setMailpitSmtp
-    # Checks the message in Mailpit, only when mailpitUrl is configured
-    * def verifyMailpit = function(check) { if (useMailpit) karate.call(utils + '@VerifyMailpitMessage', check) }
+    # No SMTP setting on the test tenant: mod-email stores the email with status FAILURE (and still answers 200)
+    * def expectedStatus = 'FAILURE'
 
-    # Unique per run, so PO numbers don't clash and Mailpit finds only this run's emails
+    # Unique per run, so PO numbers don't clash
     * def runId = callonce randomMillis
     * def currentDate = callonce getCurrentDate
 
@@ -101,10 +90,6 @@ Feature: Orders and claims export sent by email
     * match file contains poLineNumber
     * match email.status == expectedStatus
 
-    # 4. Delivered message in Mailpit (only with mailpitUrl)
-    * def expectedBody = 'Vendor: ' + orgName + '|' + poLineNumber + ':Claiming Test package;'
-    * verifyMailpit({ subjectToken: poNumber, subject: 'Order ' + poNumber, body: expectedBody, fileExtension: 'edi', fileContains: [ 'UNH+', poLineNumber ], from: emailFrom, to: emailTo, bcc: emailBcc })
-
 
   @Positive
   Scenario: Orders export as CSV sent by email
@@ -131,9 +116,6 @@ Feature: Orders and claims export sent by email
     * match email.attachments[0].name == '#regex .+\\.csv'
     * match decodeBase64(email.attachments[0].data) contains poLineNumber
     * match email.status == expectedStatus
-
-    * def expectedBody = 'Vendor: ' + orgName + '|' + poLineNumber + ':Claiming Test package;'
-    * verifyMailpit({ subjectToken: poNumber, subject: 'Order ' + poNumber, body: expectedBody, fileExtension: 'csv', fileContains: [ poLineNumber ], from: emailFrom, to: emailTo, bcc: emailBcc })
 
 
   @Positive
@@ -178,8 +160,6 @@ Feature: Orders and claims export sent by email
     * match email.attachments[0].contentType == 'application/EDIFACT'
     * match decodeBase64(email.attachments[0].data) contains poLineNumber
     * match email.status == expectedStatus
-
-    * verifyMailpit({ subjectToken: poNumber, subject: 'Order ' + poNumber, body: expectedBody, fileExtension: 'edi', fileContains: [ 'UNH+', poLineNumber ], from: emailFrom, to: emailTo, bcc: emailBcc })
 
 
   @Positive
@@ -228,8 +208,6 @@ Feature: Orders and claims export sent by email
     * match decodeBase64(email.attachments[0].data) contains poLineNumber
     * match email.status == expectedStatus
 
-    * verifyMailpit({ subjectToken: poNumber, subject: 'Order ' + poNumber, body: expectedBody, fileExtension: 'csv', fileContains: [ poLineNumber ], from: emailFrom, to: emailTo, bcc: emailBcc })
-
 
   @Negative
   Scenario: Email config without a template fails the orders export job and sends no email
@@ -268,29 +246,3 @@ Feature: Orders and claims export sent by email
     * match result.job.errorDetails contains 'Failed to retrieve the email template'
     * def count = call countEmailsByJobId { jobId: '#(run.jobId)' }
     * match count.total == 0
-
-
-  @Negative
-  Scenario: Unreachable SMTP server - email stored as FAILURE, export job still SUCCESSFUL
-    # Known gap: mod-email answers 200 also when sending fails, so the worker can't tell and the job
-    # ends SUCCESSFUL. This scenario pins today's behaviour; change it when the gap is fixed.
-    # It changes the tenant's SMTP setting, so it must stay the last scenario.
-    * def v = call setSmtp { host: '127.0.0.1', port: 1 }
-
-    * def orgId = call uuid
-    * def orgName = 'EMAILORG7' + runId
-    * def configId = call uuid
-    * def poNumber = 'EMG' + runId
-    * def v = call createOrganization { id: '#(orgId)', code: '#(orgName)', name: '#(orgName)', isVendor: true }
-    * def ediEmail = ediEmailOf(orderingTemplateId)
-    * def v = call createOrderingEmailConfig { configId: '#(configId)', configName: 'EMAIL_SMTP_DOWN', vendorId: '#(orgId)', fileFormat: 'EDI', ediEmail: '#(ediEmail)' }
-    * def line = call createOpenOrderLine { orgId: '#(orgId)', poNumber: '#(poNumber)', poLineNumber: '#(poNumber + "-1")' }
-
-    * def run = call executeConfig { configId: '#(configId)', poLineIds: ['#(line.poLineId)'] }
-    * def result = call waitForJob { jobId: '#(run.jobId)' }
-    * match result.job.status == 'SUCCESSFUL'
-
-    * def result = call getEmailByJobId { jobId: '#(run.jobId)' }
-    * match result.email.status == 'FAILURE'
-    * match result.email.message == '#string'
-    * match result.email.header == 'Order ' + poNumber

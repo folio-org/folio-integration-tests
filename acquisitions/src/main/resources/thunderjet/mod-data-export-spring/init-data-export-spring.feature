@@ -60,10 +60,6 @@ Feature: Initialize mod-data-export-spring integration tests
       | 'pieces.send-claims.collection.post'                          |
       | 'templates.item.post'                                         |
       | 'email.message.collection.get'                                |
-      | 'email.settings.collection.get'                               |
-      | 'email.settings.item.get'                                     |
-      | 'email.settings.item.post'                                    |
-      | 'email.settings.item.put'                                     |
 
     # testAdmin is only used to initialize global data
     * table adminPermissions

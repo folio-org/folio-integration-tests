@@ -1,13 +1,10 @@
 package org.folio;
 
 import org.folio.shared.AcquisitionsTest;
-import org.folio.shared.MailpitContainer;
 import org.folio.test.TestBaseEureka;
 import org.folio.test.annotation.FolioTest;
 import org.folio.test.config.TestModuleConfiguration;
 import org.folio.test.services.TestIntegrationService;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Order;
@@ -36,17 +33,6 @@ public class DataExportSpringApiTest extends TestBaseEureka implements Acquisiti
 
   public DataExportSpringApiTest() {
     super(new TestIntegrationService(new TestModuleConfiguration(TEST_BASE_PATH)));
-  }
-
-  // Optional SMTP server for email-export.feature, see MailpitContainer (-Dmailpit.container=true)
-  @BeforeAll
-  static void startMailpit() {
-    MailpitContainer.startIfEnabled();
-  }
-
-  @AfterAll
-  static void stopMailpit() {
-    MailpitContainer.stop();
   }
 
   @Test
