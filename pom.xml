@@ -170,9 +170,17 @@
       <dependency>
         <groupId>com.fasterxml.jackson</groupId>
         <artifactId>jackson-bom</artifactId>
-        <version>2.21.6</version>
+        <version>2.21.9</version>
         <type>pom</type>
         <scope>import</scope>
+      </dependency>
+      <!-- https://spring.io/security/cve-2026-59419 -->
+      <dependency>
+        <groupId>org.springframework</groupId>
+        <artifactId>spring-framework-bom</artifactId>
+        <version>7.0.11</version>
+        <type>pom</type>
+       <scope>import</scope>
       </dependency>
       <!-- Pin the shared submodules to the project version, so that other submodules don't need to worry about the version -->
       <dependency>
@@ -184,6 +192,21 @@
         <groupId>org.folio</groupId>
         <artifactId>testrail-integration</artifactId>
         <version>${project.version}</version>
+      </dependency>
+      <!--
+        https://github.com/line/armeria/security/advisories/GHSA-xqhm-4ph4-423v
+        https://github.com/hyperxpro/Brotli4j/security/advisories/GHSA-x524-jrqf-vwq6
+      -->
+      <dependency>
+        <groupId>com.linecorp.armeria</groupId>
+        <artifactId>armeria</artifactId>
+        <version>1.43.1</version>
+      </dependency>
+      <!-- https://www.cve.org/CVERecord?id=CVE-2026-75140 https://github.com/jhy/jsoup/security/advisories/GHSA-pmhh-3w7g-xqp8 -->
+      <dependency>
+        <groupId>org.jsoup</groupId>
+        <artifactId>jsoup</artifactId>
+        <version>1.23.2</version>
       </dependency>
     </dependencies>
   </dependencyManagement>
@@ -214,12 +237,12 @@
     <dependency>
       <groupId>org.thymeleaf</groupId>
       <artifactId>thymeleaf</artifactId>
-      <version>3.1.5.RELEASE</version>
+      <version>3.1.7.RELEASE</version>
     </dependency>
     <dependency>
       <groupId>ch.qos.logback</groupId>
       <artifactId>logback-classic</artifactId>
-      <version>1.5.34</version>
+      <version>1.5.38</version>
     </dependency>
     <dependency>
       <groupId>com.epam.reportportal</groupId>
