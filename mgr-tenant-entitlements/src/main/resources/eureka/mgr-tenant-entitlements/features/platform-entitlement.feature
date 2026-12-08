@@ -1,7 +1,7 @@
 @parallel=false
 Feature: platform application entitlement
 
-  # POST/PUT /entitlements/platform entitle or upgrade platform-scoped applications for the whole deployment.
+  # POST/PUT/DELETE /entitlements/platform entitle, upgrade or revoke platform-scoped applications for the whole deployment.
 
   Background:
     * url baseUrl
@@ -252,12 +252,160 @@ Feature: platform application entitlement
     And match response.status == 'finished'
     And match response.type == 'platform_upgrade'
 
+  @Positive
+  Scenario: revoke - a platform application is revoked and the repeated request completes
+    * def name = 'platform-app-revoke-' + nowMillis()
+    * def app = call read(registerApp) { masterToken: '#(masterToken)', name: '#(name)', version: '1.0.0', scope: 'platform' }
+
+    Given path 'entitlements', 'platform'
+    And header Authorization = 'Bearer ' + masterToken
+    And header X-Okapi-Token = masterToken
+    And request { applications: ['#(app.id)'] }
+    When method post
+    Then status 201
+
+    # revoke the entitled application, flow record stored
+    Given path 'entitlements', 'platform'
+    And header Authorization = 'Bearer ' + masterToken
+    And header X-Okapi-Token = masterToken
+    And request { applications: ['#(app.id)'] }
+    When method delete
+    Then status 200
+    And match response.totalRecords == 1
+    And match response.platformEntitlements[*].applicationId == [ '#(app.id)' ]
+    * def flowId = response.flowId
+
+    Given path 'entitlement-flows', flowId
+    And header Authorization = 'Bearer ' + masterToken
+    When method get
+    Then status 200
+    And match response.status == 'finished'
+    And match response.type == 'platform_revoke'
+
+    # the repeated revoke also completes: idempotent after already revoked
+    Given path 'entitlements', 'platform'
+    And header Authorization = 'Bearer ' + masterToken
+    And header X-Okapi-Token = masterToken
+    And request { applications: ['#(app.id)'] }
+    When method delete
+    Then status 200
+    And match response.totalRecords == 1
+
+    Given path 'entitlement-flows', response.flowId
+    And header Authorization = 'Bearer ' + masterToken
+    When method get
+    Then status 200
+    And match response.status == 'finished'
+    And match response.type == 'platform_revoke'
+
+  @Negative
+  Scenario: revoke - a different version is rejected and no other application in the request is revoked
+    * def suffix = nowMillis()
+    * def aName = 'platform-app-rv-a-' + suffix
+    * def bName = 'platform-app-rv-b-' + suffix
+    * def aV1 = call read(registerApp) { masterToken: '#(masterToken)', name: '#(aName)', version: '1.0.0', scope: 'platform' }
+    * def aV2 = call read(registerApp) { masterToken: '#(masterToken)', name: '#(aName)', version: '2.0.0', scope: 'platform' }
+    * def bV1 = call read(registerApp) { masterToken: '#(masterToken)', name: '#(bName)', version: '1.0.0', scope: 'platform' }
+
+    Given path 'entitlements', 'platform'
+    And header Authorization = 'Bearer ' + masterToken
+    And header X-Okapi-Token = masterToken
+    And request { applications: ['#(aV1.id)', '#(bV1.id)'] }
+    When method post
+    Then status 201
+
+    # a-2.0.0 is not the entitled version: a single wrong version rejects the request
+    Given path 'entitlements', 'platform'
+    And header Authorization = 'Bearer ' + masterToken
+    And header X-Okapi-Token = masterToken
+    And request { applications: ['#(aV2.id)'] }
+    When method delete
+    Then status 400
+    And match karate.toString(response) contains 'Invalid applications provided for platform revoke'
+    And match karate.toString(response) contains 'Another version of the application is entitled'
+    * def rejectedFlowId = responseHeaders[flowIdHeader][0]
+
+    Given path 'entitlement-flows', rejectedFlowId
+    And header Authorization = 'Bearer ' + masterToken
+    When method get
+    Then status 200
+    And match response.status == 'cancelled'
+
+    # a-2.0.0 (wrong) + b-1.0.0 (correct): one invalid version rejects the whole multi-application request
+    Given path 'entitlements', 'platform'
+    And header Authorization = 'Bearer ' + masterToken
+    And header X-Okapi-Token = masterToken
+    And request { applications: ['#(aV2.id)', '#(bV1.id)'] }
+    When method delete
+    Then status 400
+    And match karate.toString(response) contains 'Invalid applications provided for platform revoke'
+    * def mixedFlowId = responseHeaders[flowIdHeader][0]
+
+    Given path 'entitlement-flows', mixedFlowId
+    And header Authorization = 'Bearer ' + masterToken
+    When method get
+    Then status 200
+    And match response.status == 'cancelled'
+
+    # b-1.0.0 was not revoked since the whole request was rejected: its entitle request is an accepted retry
+    Given path 'entitlements', 'platform'
+    And header Authorization = 'Bearer ' + masterToken
+    And header X-Okapi-Token = masterToken
+    And request { applications: ['#(bV1.id)'] }
+    When method post
+    Then status 201
+
+  @Negative
+  Scenario: revoke - a platform application is rejected while another depends on it
+    * def suffix = nowMillis()
+    * def baseName = 'platform-app-rb-' + suffix
+    * def dependentName = 'platform-app-rd-' + suffix
+    * def base = call read(registerApp) { masterToken: '#(masterToken)', name: '#(baseName)', version: '1.0.0', scope: 'platform' }
+    * def dependencies = [{ name: '#(baseName)', version: '^1.0.0' }]
+    * def dependent = call read(registerApp) { masterToken: '#(masterToken)', name: '#(dependentName)', version: '1.0.0', scope: 'platform', dependencies: '#(dependencies)' }
+
+    Given path 'entitlements', 'platform'
+    And header Authorization = 'Bearer ' + masterToken
+    And header X-Okapi-Token = masterToken
+    And request { applications: ['#(base.id)', '#(dependent.id)'] }
+    When method post
+    Then status 201
+
+    # revoking base while dependent still requires it is rejected
+    Given path 'entitlements', 'platform'
+    And header Authorization = 'Bearer ' + masterToken
+    And header X-Okapi-Token = masterToken
+    And request { applications: ['#(base.id)'] }
+    When method delete
+    Then status 400
+    And match karate.toString(response) contains 'Platform applications have dependents'
+    And match karate.toString(response) contains dependent.id
+    And match karate.toString(response) contains 'which the revoke does not satisfy'
+    * def blockedFlowId = responseHeaders[flowIdHeader][0]
+
+    Given path 'entitlement-flows', blockedFlowId
+    And header Authorization = 'Bearer ' + masterToken
+    When method get
+    Then status 200
+    And match response.status == 'cancelled'
+
+    # co-revoking base and its dependent in the same request succeeds
+    Given path 'entitlements', 'platform'
+    And header Authorization = 'Bearer ' + masterToken
+    And header X-Okapi-Token = masterToken
+    And request { applications: ['#(base.id)', '#(dependent.id)'] }
+    When method delete
+    Then status 200
+    And match response.totalRecords == 2
+    And match response.platformEntitlements[*].applicationId contains '#(base.id)'
+    And match response.platformEntitlements[*].applicationId contains '#(dependent.id)'
+
   @Negative
   Scenario: entitle - tenant applications are rejected on the platform endpoint
     * def suffix = nowMillis()
     * def tenantName = 'tenant-app-' + suffix
     * def platformName = 'platform-app-mixed-' + suffix
-    * def tenantApp = call read(registerApp) { masterToken: '#(masterToken)', name: '#(tenantName)', version: '1.0.0', scope: 'regular' }
+    * def tenantApp = call read(registerApp) { masterToken: '#(masterToken)', name: '#(tenantName)', version: '1.0.0' }
     * def platform = call read(registerApp) { masterToken: '#(masterToken)', name: '#(platformName)', version: '1.0.0', scope: 'platform' }
 
     Given path 'entitlements', 'platform'
@@ -334,7 +482,7 @@ Feature: platform application entitlement
     * def suffix = nowMillis()
     * def upgradeName = 'platform-app-tenant-upgrade-' + suffix
     * def tenantName = 'platformtenantupg' + suffix
-    * def v1 = call read(registerApp) { masterToken: '#(masterToken)', name: '#(upgradeName)', version: '1.0.0', scope: 'regular' }
+    * def v1 = call read(registerApp) { masterToken: '#(masterToken)', name: '#(upgradeName)', version: '1.0.0' }
     * def v2 = call read(registerApp) { masterToken: '#(masterToken)', name: '#(upgradeName)', version: '2.0.0', scope: 'platform' }
     * def tenantId = uuid()
     * call read('classpath:common/eureka/tenant.feature@create') { tenantId: '#(tenantId)', tenantName: '#(tenantName)' }
@@ -375,7 +523,7 @@ Feature: platform application entitlement
     * call read('classpath:common/eureka/tenant.feature@delete') { tenantId: '#(tenantId)' }
 
   @Negative
-  Scenario: entitle and upgrade - platform requests are rejected while a tenant entitlement is in progress
+  Scenario: entitle, upgrade and revoke - platform requests are rejected while a tenant entitlement is in progress
     # A platform request fails fast with 409 and Retry-After while any tenant flow is not terminal.
     * def suffix = nowMillis()
     * def name = 'platform-app-busy-' + suffix
@@ -429,6 +577,14 @@ Feature: platform application entitlement
     Then status 409
     And match responseHeaders['Retry-After'][0] == '#regex [0-9]+'
 
+    Given path 'entitlements', 'platform'
+    And header Authorization = 'Bearer ' + masterToken
+    And header X-Okapi-Token = masterToken
+    And request { applications: ['#(v1.id)'] }
+    When method delete
+    Then status 409
+    And match responseHeaders['Retry-After'][0] == '#regex [0-9]+'
+
     # once the tenant flow is terminal the platform request is accepted
     * configure retry = { count: 30, interval: 5000 }
     Given path 'entitlement-flows', tenantFlowId
@@ -462,4 +618,4 @@ Feature: platform application entitlement
     * retry until response.status == 'finished' || response.status == 'cancelled' || response.status == 'cancellation_failed' || response.status == 'failed'
     When method get
 
-    * call read('classpath:common/eureka/tenant.feature@delete') { tenantId: '#(tenantId)' }
+    * call read('classpath:common/eureka/tenant.feature@delete') { tenantId: '#(tenantId)'
