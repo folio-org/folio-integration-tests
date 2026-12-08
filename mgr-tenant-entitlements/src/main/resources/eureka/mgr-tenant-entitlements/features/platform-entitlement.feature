@@ -50,6 +50,14 @@ Feature: platform application entitlement
     Then status 200
     And match response.status == 'finished'
 
+    # cleanup
+    Given path 'entitlements', 'platform'
+    And header Authorization = 'Bearer ' + masterToken
+    And header X-Okapi-Token = masterToken
+    And request { applications: ['#(app.id)'] }
+    When method delete
+    Then status 200
+
   @Negative
   Scenario: entitle - a second version is rejected while another version is entitled
     * def name = 'platform-app-second-' + nowMillis()
@@ -86,6 +94,14 @@ Feature: platform application entitlement
     And request { applications: ['#(v1.id)'] }
     When method post
     Then status 201
+
+    # cleanup
+    Given path 'entitlements', 'platform'
+    And header Authorization = 'Bearer ' + masterToken
+    And header X-Okapi-Token = masterToken
+    And request { applications: ['#(v1.id)'] }
+    When method delete
+    Then status 200
 
   @Positive
   Scenario: upgrade - the entitled version is replaced and the same upgrade can be repeated
@@ -132,6 +148,14 @@ Feature: platform application entitlement
     Then status 400
     And match karate.toString(response) contains 'Another version of the application is already entitled'
 
+    # cleanup
+    Given path 'entitlements', 'platform'
+    And header Authorization = 'Bearer ' + masterToken
+    And header X-Okapi-Token = masterToken
+    And request { applications: ['#(v2.id)'] }
+    When method delete
+    Then status 200
+
   @Negative
   Scenario: upgrade - a new version that breaks a dependent platform application is rejected
     # dependent-1.0.0 requires base ^1.0.0, so base 2.0.0 must be rejected.
@@ -172,6 +196,14 @@ Feature: platform application entitlement
     When method post
     Then status 201
 
+    # cleanup: dependent co-revoked with base because it has a required dependency on it
+    Given path 'entitlements', 'platform'
+    And header Authorization = 'Bearer ' + masterToken
+    And header X-Okapi-Token = masterToken
+    And request { applications: ['#(dependent.id)', '#(base1.id)'] }
+    When method delete
+    Then status 200
+
   @Positive
   Scenario: entitle - an application is entitled without its optional dependency
     * def suffix = nowMillis()
@@ -195,6 +227,14 @@ Feature: platform application entitlement
     When method get
     Then status 200
     And match response.status == 'finished'
+
+    # cleanup
+    Given path 'entitlements', 'platform'
+    And header Authorization = 'Bearer ' + masterToken
+    And header X-Okapi-Token = masterToken
+    And request { applications: ['#(dependent.id)'] }
+    When method delete
+    Then status 200
 
   @Negative
   Scenario: entitle - an application is rejected without its required dependency
@@ -251,6 +291,14 @@ Feature: platform application entitlement
     Then status 200
     And match response.status == 'finished'
     And match response.type == 'platform_upgrade'
+
+    # cleanup
+    Given path 'entitlements', 'platform'
+    And header Authorization = 'Bearer ' + masterToken
+    And header X-Okapi-Token = masterToken
+    And request { applications: ['#(dependent.id)', '#(base2.id)'] }
+    When method delete
+    Then status 200
 
   @Positive
   Scenario: revoke - a platform application is revoked and the repeated request completes
@@ -354,6 +402,14 @@ Feature: platform application entitlement
     And request { applications: ['#(bV1.id)'] }
     When method post
     Then status 201
+
+    # cleanup
+    Given path 'entitlements', 'platform'
+    And header Authorization = 'Bearer ' + masterToken
+    And header X-Okapi-Token = masterToken
+    And request { applications: ['#(aV1.id)', '#(bV1.id)'] }
+    When method delete
+    Then status 200
 
   @Negative
   Scenario: revoke - a platform application is rejected while another depends on it
@@ -618,4 +674,12 @@ Feature: platform application entitlement
     * retry until response.status == 'finished' || response.status == 'cancelled' || response.status == 'cancellation_failed' || response.status == 'failed'
     When method get
 
-    * call read('classpath:common/eureka/tenant.feature@delete') { tenantId: '#(tenantId)'
+    * call read('classpath:common/eureka/tenant.feature@delete') { tenantId: '#(tenantId)' }
+
+    # cleanup: platform entitlement for v1 was created at the end of the scenario and never revoked
+    Given path 'entitlements', 'platform'
+    And header Authorization = 'Bearer ' + masterToken
+    And header X-Okapi-Token = masterToken
+    And request { applications: ['#(v1.id)'] }
+    When method delete
+    Then status 200
