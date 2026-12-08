@@ -65,4 +65,9 @@ class ModLoginKeycloakTests extends TestBaseEureka {
   void verifyCredentials() {
     runFeatureTest("verify-credentials");
   }
+
+  @Test
+  void verifyUpdateCredentialsAuth() {
+    runFeatureTest("verify-update-credentials-auth");
+  }
 }
