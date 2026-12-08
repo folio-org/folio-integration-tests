@@ -56,6 +56,23 @@ class MgrTenantEntitlementsTests extends TestBaseEureka {
     runFeatureTest("shared-module-application-upgrade");
   }
 
+  // Shared-safe (FAT-29088): rejected or validate-only requests, and tenant-level changes on tenants created by the test.
+  // Scenarios that entitle platform applications are in MgrTenantEntitlementsPlatformTests (isolated environment only).
+  @Test
+  void platformApplicationValidation() {
+    runFeatureTest("platform-application-validation");
+  }
+
+  @Test
+  void eventDependencyValidation() {
+    runFeatureTest("event-dependency-validation");
+  }
+
+  @Test
+  void applicationWithoutEventsRegression() {
+    runFeatureTest("application-without-events-regression");
+  }
+
   @Test
   @Disabled("Entitlement rejects a module version used by a differently named application")
   void splitApplicationSameModuleVersion() {

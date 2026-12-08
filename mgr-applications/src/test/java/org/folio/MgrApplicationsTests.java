@@ -40,6 +40,12 @@ class MgrApplicationsTests extends TestBaseEureka {
     runFeatureTest("module-bootstrap");
   }
 
+  // Shared-safe (FAT-29088): registers platform-scoped descriptors only, nothing is entitled.
+  @Test
+  void platformApplications() {
+    runFeatureTest("platform-applications");
+  }
+
   @Test
   void interfaceProvidedAndConsumed() {
     runFeatureTest("interface-provided-and-consumed");

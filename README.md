@@ -49,6 +49,10 @@ To run only specific runner (Java) class test use `-DfailIfNoTests=false` and `-
 The VALIDATION_INTERFACE_INTEGRITY_ENABLED parameter in the mgr-tenant-entitlements module should be set to 
 false in environments used for testing.
 
+The exception is the platform application and Kafka event dependency scenarios of `mgr-tenant-entitlements`
+(FAT-29088): they must run on an isolated environment with event dependency validation enabled, and are described in
+[mgr-tenant-entitlements/README.md](mgr-tenant-entitlements/README.md).
+
 ## Running tests for a specific module in a specific environment
 
 ```
