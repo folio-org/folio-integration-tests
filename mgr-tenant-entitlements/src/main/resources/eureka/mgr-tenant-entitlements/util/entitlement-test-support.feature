@@ -25,6 +25,14 @@ Feature: shared setup and teardown helpers for entitlement read/validation featu
     * def entitled = call read('classpath:eureka/mgr-tenant-entitlements/util/entitlement-flow-support.feature@submitEntitle') { tenantId: '#(tenantId)', applicationId: '#(applicationId)', masterToken: '#(masterToken)' }
     * match entitled.flowResponse.status == 'finished'
 
+  @ignore @createTenant
+  Scenario: create a tenant without any entitlement
+    # Args: tenantPrefix. Returns tenantId and tenantName. Pair it with @deleteEntitledTenant, which also revokes
+    # whatever the tenant is still entitled to.
+    * def tenantId = uuid()
+    * def tenantName = __arg.tenantPrefix + nowMillis()
+    * call read('classpath:common/eureka/tenant.feature@create') { tenantId: '#(tenantId)', tenantName: '#(tenantName)' }
+
   @ignore @entitleApplication
   Scenario: entitle an already created tenant to one more application by name
     * def masterToken = __arg.masterToken

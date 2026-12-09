@@ -27,6 +27,16 @@ class MgrTenantEntitlementsTests extends TestBaseEureka {
   }
 
   @Test
+  void entitlementLifecycle() {
+    runFeatureTest("entitlement-lifecycle");
+  }
+
+  @Test
+  void entitlementFlows() {
+    runFeatureTest("entitlement-flows");
+  }
+
+  @Test
   void entitlementModule() {
     runFeatureTest("entitlement-module");
   }
