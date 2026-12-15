@@ -1232,3 +1232,205 @@ Feature: Mediated requests - create and retrieve via mod-requests-mediated
     And match response.status.name == 'Open'
     * def renewalCount = karate.get('response.renewalCount', 0)
     And match renewalCount == 0
+
+  # Renew-by-barcode OVERRIDE validation errors on a NON-renewable loan created via mediated request.
+  # Preconditions (TestRail C1528161):
+  #   - shared instance with one college (member) holding + available item; patron in the secure
+  #     (university) tenant; title-level-request settings are enabled in central/secure/member and the
+  #     consortium TLR setting in central by the shared setup (ecs-circulation-policies.feature,
+  #     mediated-requests-consortium-setup.feature)
+  #   - item-level Page mediated request confirmed in the secure tenant, item checked in at the lender,
+  #     arrival confirmed, sent in transit, checked in at the pickup SP and checked out to the patron
+  #   - the loan policy applied to the loan does NOT allow renewals: a circulation rule maps this scenario's
+  #     patron group to a non-renewable loan policy (see @EnsureNonRenewableGroupRule). The rule is added to
+  #     both the member and the secure tenant, because it is not guaranteed which tenant's rules the
+  #     secure-tenant check-out resolves against; the loan's policy is asserted below.
+  # Steps 1-2 are the two renew-by-barcode override requests; step 3 (UI "Renewal count" = 0) is
+  # verified on the loan record.
+  @C1528161
+  Scenario: renew-by-barcode override validation errors on a non-renewable loan created via mediated request
+    * def patron = call createPatronUser { uniOkapitoken: '#(uniOkapitoken)', universityTenant: '#(universityTenant)', collegeOkapitoken: '#(collegeOkapitoken)', collegeTenant: '#(collegeTenant)', centralOkapitoken: '#(centralOkapitoken)', centralTenant: '#(centralTenant)' }
+    * def inventoryParams = baseInventoryParams
+    * set inventoryParams.instanceTitle = 'Renew By Barcode Override Errors Non-Renewable'
+    * def inv = call createInventoryInCollege inventoryParams
+    * def inventory = inv.inventory
+
+    # ========== Non-renewable loan policy for this patron's group, in the member and secure tenants ==========
+    * def ensureNonRenewableRule = read('classpath:vega/mediated-requests/mediated-requests-init-data.feature@EnsureNonRenewableGroupRule')
+    * call ensureNonRenewableRule { tenant: '#(collegeTenant)', okapitoken: '#(collegeOkapitoken)', patronGroupId: '#(patron.groupId)' }
+    * def universityRule = call ensureNonRenewableRule { tenant: '#(universityTenant)', okapitoken: '#(uniOkapitoken)', patronGroupId: '#(patron.groupId)' }
+    * def nonRenewablePolicyId = universityRule.policyId
+
+    # mod-circulation caches the circulation rules and refreshes the cache asynchronously, so confirm that
+    # mod-circulation itself resolves the new policy for this patron group in the secure tenant (where the loan
+    # is created) before using it. 'appliedRuleConditions' in the failure output shows whether the group matched.
+    * configure headers = headersUniversity
+    * configure retry = { count: 24, interval: 5000 }
+    Given path 'circulation/rules/loan-policy'
+    And param item_type_id = mrMaterialTypeId
+    And param loan_type_id = mrLoanTypeId
+    And param patron_type_id = patron.groupId
+    And param location_id = mrUniLocationId
+    And retry until responseStatus == 200 && response.loanPolicyId == nonRenewablePolicyId && response.appliedRuleConditions.patronGroupMatch == true
+    When method GET
+    Then status 200
+
+    # mod-search readiness gate: confirm needs the college item in the shared index
+    * configure headers = headersCentral
+    * configure retry = { count: 40, interval: 15000 }
+    Given path 'search/instances'
+    And param query = 'items.id=="' + inventory.itemId + '"'
+    And param expandAll = true
+    And retry until responseStatus == 200 && response.totalRecords == 1 && response.instances[0].id == inventory.instanceId
+    When method GET
+    Then status 200
+
+    # ========== Create and confirm item-level Page mediated request (secure tenant) ==========
+    # The pickup service point (mrCentralServicePointId) is the "SP ID from Preconditions" used below.
+    * configure headers = headersUniversity
+    Given path 'requests-mediated/mediated-requests'
+    And request
+      """
+      {
+        "requestType": "Page",
+        "fulfillmentPreference": "Hold Shelf",
+        "requestLevel": "Item",
+        "requestDate": "#(java.time.Instant.now().toString())",
+        "instanceId": "#(inventory.instanceId)",
+        "holdingsRecordId": "#(inventory.holdingId)",
+        "itemId": "#(inventory.itemId)",
+        "item": { "barcode": "#(inventory.itemBarcode)" },
+        "requesterId": "#(patron.requesterId)",
+        "pickupServicePointId": "#(mrCentralServicePointId)"
+      }
+      """
+    When method POST
+    Then status 201
+    * def mediatedRequestId = response.id
+    And match response.status == 'New - Awaiting confirmation'
+
+    * configure retry = { count: 10, interval: 15000 }
+    Given path 'requests-mediated/mediated-requests', mediatedRequestId, 'confirm'
+    And retry until responseStatus == 204
+    When method POST
+    Then status 204
+
+    # ========== Check in at the lending (member) tenant ==========
+    * configure headers = headersCollege
+    Given path 'circulation/check-in-by-barcode'
+    And request { itemBarcode: '#(inventory.itemBarcode)', servicePointId: '#(mrCollegeServicePointId)', checkInDate: '#(java.time.Instant.now().toString())' }
+    When method POST
+    Then status 200
+
+    * configure headers = headersUniversity
+    * configure retry = { count: 20, interval: 15000 }
+    Given path 'requests-mediated/mediated-requests', mediatedRequestId
+    And retry until responseStatus == 200 && response.status == 'Open - In transit for approval'
+    When method GET
+    Then status 200
+
+    # ========== Confirm item arrival, send item in transit (secure tenant) ==========
+    Given path 'requests-mediated/confirm-item-arrival'
+    And request { itemBarcode: '#(inventory.itemBarcode)' }
+    When method POST
+    Then status 200
+
+    Given path 'requests-mediated/send-item-in-transit'
+    And request { itemBarcode: '#(inventory.itemBarcode)' }
+    When method POST
+    Then status 200
+
+    # ========== Check in at the pickup SP, then check out to the patron (secure tenant) ==========
+    Given path 'circulation/check-in-by-barcode'
+    And request { itemBarcode: '#(inventory.itemBarcode)', servicePointId: '#(mrCentralServicePointId)', checkInDate: '#(java.time.Instant.now().toString())' }
+    When method POST
+    Then status 200
+
+    Given path 'requests-mediated/mediated-requests', mediatedRequestId
+    And retry until responseStatus == 200 && response.status == 'Open - Awaiting pickup'
+    When method GET
+    Then status 200
+
+    Given path 'circulation/check-out-by-barcode'
+    And request { itemBarcode: '#(inventory.itemBarcode)', userBarcode: '#(patron.requesterBarcode)', servicePointId: '#(mrCentralServicePointId)', loanDate: '#(java.time.Instant.now().toString())' }
+    When method POST
+    Then status 201
+    * def loanId = response.id
+    * def loanPolicyId = response.loanPolicyId
+    And match response.userId == patron.requesterId
+    And match loanPolicyId == '#uuid'
+
+    # ========== Precondition: the policy applied to the loan does NOT allow renewals ==========
+    Given path 'loan-policy-storage/loan-policies', loanPolicyId
+    When method GET
+    Then status 200
+    And match response.renewable == false
+
+    # ========== Precondition: the loan has never been renewed ==========
+    Given path 'loan-storage/loans', loanId
+    When method GET
+    Then status 200
+    And match response.status.name == 'Open'
+    * def renewalCountBefore = karate.get('response.renewalCount', 0)
+    And match renewalCountBefore == 0
+
+    * def overrideDueDate = java.time.Instant.now().plus(java.time.Duration.ofDays(90)).toString()
+
+    # ========== Step 1: override with an empty comment ==========
+    Given path 'circulation/renew-by-barcode'
+    And request
+      """
+      {
+        "userBarcode": "#(patron.requesterBarcode)",
+        "itemBarcode": "#(inventory.itemBarcode)",
+        "servicePointId": "#(mrCentralServicePointId)",
+        "overrideBlocks": {
+          "patronBlock": {},
+          "renewalBlock": {},
+          "renewalDueDateRequiredBlock": { "dueDate": "#(overrideDueDate)" },
+          "comment": ""
+        }
+      }
+      """
+    When method POST
+    Then status 422
+    And match response.errors == '#[1]'
+    And match response.errors[0].code == 'OVERRIDE_RENEWAL_COMMENT_REQUIRED'
+    And match response.errors[0].message == 'Override renewal request must have a comment'
+    And match response.errors[0].parameters[0].key == 'comment'
+    And match response.errors[0].parameters[0].value == null
+
+    # ========== Step 2: override with a comment but an empty due date ==========
+    Given path 'circulation/renew-by-barcode'
+    And request
+      """
+      {
+        "userBarcode": "#(patron.requesterBarcode)",
+        "itemBarcode": "#(inventory.itemBarcode)",
+        "servicePointId": "#(mrCentralServicePointId)",
+        "overrideBlocks": {
+          "patronBlock": {},
+          "renewalBlock": {},
+          "renewalDueDateRequiredBlock": { "dueDate": "" },
+          "comment": "Comment"
+        }
+      }
+      """
+    When method POST
+    Then status 422
+    And match response.errors == '#[1]'
+    And match response.errors[0].code == 'OVERRIDE_RENEWAL_DUE_DATE_REQUIRED'
+    And match response.errors[0].message == 'New due date must be specified when due date calculation fails'
+    And match response.errors[0].parameters[0].key == 'dueDate'
+    # TestRail shows the literal string "null"; accept a JSON null too so a serialization change
+    # in mod-circulation does not fail an otherwise correct rejection.
+    * def dueDateErrorValue = response.errors[0].parameters[0].value
+    And match [null, 'null'] contains dueDateErrorValue
+
+    # ========== Step 3: the loan was not renewed - "Renewal count" is 0 ==========
+    Given path 'loan-storage/loans', loanId
+    When method GET
+    Then status 200
+    And match response.status.name == 'Open'
+    * def renewalCountAfter = karate.get('response.renewalCount', 0)
+    And match renewalCountAfter == 0
