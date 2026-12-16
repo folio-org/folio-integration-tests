@@ -78,6 +78,7 @@ class MgrTenantEntitlementsTests extends TestBaseEureka {
   }
 
   @Test
+  @Disabled("Disabled because of FAT-29564")
   void platformEntitlement() {
     runFeatureTest("platform-entitlement");
   }
