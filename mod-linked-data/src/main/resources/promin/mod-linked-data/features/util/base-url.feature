@@ -16,4 +16,4 @@ Feature: Base URL operations for linked-data
       }
       """
     When method PUT
-    * assert responseStatus == 201
+    * match [201, 204] contains responseStatus

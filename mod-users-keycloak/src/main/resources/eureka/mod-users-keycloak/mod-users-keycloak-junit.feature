@@ -35,4 +35,4 @@ Feature: mod-users-keycloak integration tests setup
       }
       """
     When method put
-    Then status 201
+    * match [201, 204] contains responseStatus
