@@ -78,7 +78,12 @@ Feature: Common mediated-requests setup (inventory, circulation policies, shadow
       | 'inventory.instances.item.post'                             |
       | 'inventory.items.item.post'                                 |
       | 'circulation-storage.circulation-rules.put'                 |
+      | 'circulation-storage.circulation-rules.get'                 |
+      | 'circulation.rules.loan-policy.get'                         |
+      | 'circulation.rules.get'                                     |
+      | 'circulation.rules.put'                                     |
       | 'circulation-storage.loan-policies.item.post'               |
+      | 'circulation-storage.loan-policies.item.get'                |
       | 'circulation-storage.patron-notice-policies.item.post'      |
       | 'circulation.check-out-by-barcode.post'                     |
       | 'circulation.renew-by-barcode.post'                         |
