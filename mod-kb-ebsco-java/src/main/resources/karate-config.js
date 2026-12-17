@@ -13,7 +13,6 @@ function fn() {
   var kbEbscoCredentialsCustomerId = karate.properties['kbEbscoCredentialsCustomerId']
   var usageConsolidationCredentialsId = karate.properties['usageConsolidationCredentialsId']
   var usageConsolidationCredentialsSecret = karate.properties['usageConsolidationCredentialsSecret']
-  var usageConsolidationCustomerKey = karate.properties['usageConsolidationCustomerKey']
 
   // The "testTenant" property could be specified during test runs
   var testTenant = karate.properties['testTenant'];
@@ -31,7 +30,6 @@ function fn() {
     kbEbscoCredentialsCustomerId: kbEbscoCredentialsCustomerId,
     usageConsolidationCredentialsId: usageConsolidationCredentialsId,
     usageConsolidationCredentialsSecret: usageConsolidationCredentialsSecret,
-    usageConsolidationCustomerKey: usageConsolidationCustomerKey,
 
     kcClientId: 'folio-backend-admin-client',
     kcClientSecret: karate.properties['clientSecret'] || 'SecretPassword',
@@ -97,7 +95,6 @@ function fn() {
     config.kbEbscoCredentialsCustomerId = '${kbEbscoCredentialsCustomerId}';
     config.usageConsolidationCredentialsId = '${usageConsolidationCredentialsId}';
     config.usageConsolidationCredentialsSecret = '${usageConsolidationCredentialsSecret}';
-    config.usageConsolidationCustomerKey = '${usageConsolidationCustomerKey}';
     config.prototypeTenant = '${prototypeTenant}';
     karate.configure('ssl',true);
     config.baseKeycloakUrl = '${baseKeycloakUrl}';
