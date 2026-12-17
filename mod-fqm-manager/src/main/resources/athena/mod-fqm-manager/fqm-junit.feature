@@ -34,9 +34,14 @@ Feature: mod-fqm-manager integration tests
       | 'acquisitions-units.units.collection.get'                          |
       | 'addresstypes.collection.get'                                      |
       | 'addresstypes.item.post'                                           |
+      | 'anonymize-storage-requests.post'                                  |
       | 'batch-groups.collection.get'                                      |
+      | 'circulation-storage.cancellation-reasons.collection.get'          |
+      | 'circulation-storage.cancellation-reasons.item.post'               |
       | 'circulation-storage.loan-policies.collection.get'                 |
       | 'circulation-storage.loans.item.post'                              |
+      | 'circulation-storage.requests.collection.get'                      |
+      | 'circulation-storage.requests.item.post'                           |
       | 'circulation.loans.collection.get'                                 |
       | 'comments.collection.get'                                          |
       | 'configuration.entries.collection.get'                             |
@@ -107,6 +112,7 @@ Feature: mod-fqm-manager integration tests
       | 'inventory-storage.item-note-types.collection.get'                 |
       | 'inventory-storage.items.item.get'                                 |
       | 'inventory-storage.items.item.post'                                |
+      | 'inventory-storage.items.item.put'                                 |
       | 'inventory-storage.loan-types.collection.get'                      |
       | 'inventory-storage.loan-types.item.post'                           |
       | 'inventory-storage.location-units.campuses.item.post'              |
@@ -120,6 +126,7 @@ Feature: mod-fqm-manager integration tests
       | 'inventory-storage.modes-of-issuance.collection.get'               |
       | 'inventory-storage.nature-of-content-terms.collection.get'         |
       | 'inventory-storage.service-points.collection.get'                  |
+      | 'inventory-storage.service-points.item.post'                       |
       | 'inventory-storage.statistical-code-types.collection.get'          |
       | 'inventory-storage.statistical-codes.collection.get'               |
       | 'inventory-storage.subject-sources.collection.get'                 |
@@ -164,11 +171,13 @@ Feature: mod-fqm-manager integration tests
       | 'transfers.collection.get'                                         |
       | 'user-tenants.collection.get'                                      |
       | 'usergroups.collection.get'                                        |
+      | 'usergroups.item.post'                                             |
       | 'users.collection.get'                                             |
       | 'users.item.delete'                                                |
       | 'users.item.get'                                                   |
       | 'users.item.post'                                                  |
       | 'users-bl.transactions.get'                                        |
+      | 'users.item.put'                                                   |
       | 'voucher.voucher-lines.collection.get'                             |
       | 'voucher.vouchers.collection.get'                                  |
       | 'waives.collection.get'                                            |
