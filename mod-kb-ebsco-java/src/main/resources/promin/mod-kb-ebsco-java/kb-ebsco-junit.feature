@@ -42,9 +42,10 @@ Feature: mod-kb-ebsco-java integration tests
       | 'kb-ebsco.kb-credentials.root-proxy.get'               |
       | 'kb-ebsco.kb-credentials.root-proxy.put'               |
       | 'kb-ebsco.kb-credentials.uc.collection.post'           |
+      | 'kb-ebsco.kb-credentials.uc.item.delete'               |
       | 'kb-ebsco.kb-credentials.uc.item.get'                  |
       | 'kb-ebsco.kb-credentials.uc.item.patch'                |
-      | 'kb-ebsco.kb-credentials.uc.key.item.get'              |
+      | 'kb-ebsco.kb-credentials.uc.status.item.get'           |
       | 'kb-ebsco.kb-credentials.users.collection.get'         |
       | 'kb-ebsco.kb-credentials.users.collection.post'        |
       | 'kb-ebsco.kb-credentials.users.item.delete'            |
@@ -77,6 +78,7 @@ Feature: mod-kb-ebsco-java integration tests
       | 'kb-ebsco.uc-credentials.item.get'                     |
       | 'kb-ebsco.uc-credentials.item.put'                     |
       | 'kb-ebsco.uc.item.get'                                 |
+      | 'kb-ebsco.uc.status.item.get'                          |
       | 'kb-ebsco.unique.tags.collection.get'                  |
       | 'note.types.item.delete'                               |
       | 'note.types.item.post'                                 |
