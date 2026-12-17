@@ -1,6 +1,9 @@
 package org.folio;
 
 
+import static org.folio.test.config.TestParam.TEST_TENANT;
+import static org.folio.test.config.TestParam.TEST_TENANT_ID;
+
 import org.folio.test.TestBaseEureka;
 import org.folio.test.annotation.FolioTest;
 import org.folio.test.config.TestModuleConfiguration;
@@ -30,7 +33,13 @@ public class ModDataExportSmokeApiTest extends TestBaseEureka {
 
     @AfterAll
     public void modDataExportTestsAfterAll() {
-        runFeature("classpath:common/eureka/destroy-data.feature");
+        try {
+            runFeature("classpath:common/eureka/destroy-data.feature");
+        } finally {
+            // Do not reuse this tenant name/id in the next test class of the same JVM
+            System.clearProperty(TEST_TENANT.getValue());
+            System.clearProperty(TEST_TENANT_ID.getValue());
+        }
     }
 
     @Test
