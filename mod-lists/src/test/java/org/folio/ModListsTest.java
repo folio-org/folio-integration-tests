@@ -83,4 +83,9 @@ public class ModListsTest extends TestBaseEureka {
     void testEcsExport() {
         runFeatureTest("consortia/consortia-list");
     }
+
+    @Test
+    void testRequestEntityTypes() {
+        runFeatureTest("request-entity-types");
+    }
 }
