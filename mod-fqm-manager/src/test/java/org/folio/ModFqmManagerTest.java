@@ -46,7 +46,11 @@ public class ModFqmManagerTest extends TestBaseEureka {
                         "query/marc-fields",
                         "query/special-field-tests",
                         "query/validation",
-                        "consortia/consortia-fqm"
+                        "consortia/consortia-fqm",
+                        "query/request-entity-type",
+                        "query/request-entity-permissions",
+                        "query/request-item-reconciliation",
+                        "query/request-collection-analysis"
                 )
                 .map(Arguments::of)
                 .toList();
