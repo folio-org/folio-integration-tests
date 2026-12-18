@@ -86,7 +86,7 @@ Feature: Add FQM query data
     # Add instance with identifiers
     * def instanceWithIdentifiersId = 'c7732090-0000-4000-8000-000000000003'
     * def instanceIdentifiers = [{ value: 'ASIN - test1', identifierTypeId: '7f907515-a1bf-4513-8a38-92e1a07c539d' }, { value: 'BNB - test1', identifierTypeId: '3187432f-9434-40a8-8782-35a111a1491e' }]
-    * def instanceWithIdentifiersRequest = {id: '#(instanceWithIdentifiersId)', title: "Corsair's new instance", source: 'Local', instanceTypeId: '#(instanceTypeId)', identifiers: '#(instanceIdentifiers)'}
+    * def instanceWithIdentifiersRequest = {id: '#(instanceWithIdentifiersId)', title: "athena's new instance", source: 'Local', instanceTypeId: '#(instanceTypeId)', identifiers: '#(instanceIdentifiers)'}
     Given path '/instance-storage/instances'
     And request instanceWithIdentifiersRequest
     When method POST

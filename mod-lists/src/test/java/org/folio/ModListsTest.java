@@ -65,6 +65,11 @@ public class ModListsTest extends TestBaseEureka {
     }
 
     @Test
+    void testExportMarcBytePositions() {
+        runFeatureTest("export-marc-byte-positions");
+    }
+
+    @Test
     void testRefresh() {
         runFeatureTest("refresh");
     }
