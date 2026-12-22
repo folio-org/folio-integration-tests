@@ -36,7 +36,7 @@ Feature: FQM API: Query and retrieve MARC authority Leader and 008 byte position
     * configure continueOnStepFailure = { enabled: true, continueAfter: false, keywords: ['match'] }
 
     # Step 1: a leader position is queryable and added to the results as its own column, holding only that position.
-    # (The "MARC ldr/05" label isn't part of the query API response; the export in step 11 checks position labels.)
+    # (The "MARC LDR/05" label isn't part of the query API response; the export in step 11 checks position labels.)
     * def r = run({ "marc_authority.marc_ldr_p05": { "$eq": "c" } })
     * match r.status == 'SUCCESS'
     * match records(r) == ['A2']
@@ -46,9 +46,9 @@ Feature: FQM API: Query and retrieve MARC authority Leader and 008 byte position
     * def r = run({ "marc_authority.marc_ldr_p17_18": { "$eq": "nc" } })
     * match records(r) == ['A1', 'A4', 'A5', 'A6']
     * match column(r, 'marc_authority.marc_ldr_p17_18', ['A1', 'A4', 'A5', 'A6']) == { A1: ['nc'], A4: ['nc'], A5: ['nc'], A6: ['nc'] }
-    * def r = run({ "marc_authority.marc_ldr_p17_18": { "$eq": "n#" } })
+    * def r = run({ "marc_authority.marc_ldr_p17_18": { "$eq": "n\\" } })
     * match records(r) == ['A3']
-    * match column(r, 'marc_authority.marc_ldr_p17_18', ['A3']) == { A3: ['n#'] }
+    * match column(r, 'marc_authority.marc_ldr_p17_18', ['A3']) == { A3: ['n\\'] }
 
     # Step 3: $nin and $empty
     * def r = run({ "marc_authority.marc_ldr_p05": { "$nin": ["c", "x"] } })
@@ -72,15 +72,15 @@ Feature: FQM API: Query and retrieve MARC authority Leader and 008 byte position
     * match records(r) == ['A1', 'A4', 'A5']
     * match column(r, 'marc_authority.marc_008_p08_10', ['A1', 'A4', 'A5']) == { A1: ['baz'], A4: ['baz'], A5: ['baz'] }
 
-    # Step 6: blanks inside an 008 range are queried and shown as #
-    * def r = run({ "marc_authority.marc_008_p08_10": { "$eq": "#a#" } })
+    # Step 6: blanks inside an 008 range are queried and shown as \
+    * def r = run({ "marc_authority.marc_008_p08_10": { "$eq": "\\a\\" } })
     * match records(r) == ['A3']
-    * match column(r, 'marc_authority.marc_008_p08_10', ['A3']) == { A3: ['#a#'] }
+    * match column(r, 'marc_authority.marc_008_p08_10', ['A3']) == { A3: ['\\a\\'] }
 
-    # Step 7: a short 008 gives [""], a missing 008 gives [] - the two are not collapsed
+    # Step 7: a short 008 has no value at a position past its end, so it gives [] like a missing 008
     * def r = run({ "marc_authority.marc_ldr_p05": { "$eq": "n" } }, ['marc_authority.marc_008_p33'])
     * match records(r) == ['A1', 'A3', 'A4', 'A5', 'A6']
-    * match column(r, 'marc_authority.marc_008_p33', ['A1', 'A3', 'A4', 'A5', 'A6']) == { A1: ['a'], A3: ['n'], A4: ['a'], A5: [''], A6: [] }
+    * match column(r, 'marc_authority.marc_008_p33', ['A1', 'A3', 'A4', 'A5', 'A6']) == { A1: ['a'], A3: ['n'], A4: ['a'], A5: [], A6: [] }
 
     # Step 8: a position past the 008's specified length is accepted and finds the overlong 008
     * def r = run({ "marc_authority.marc_008_p45": { "$eq": "z" } })

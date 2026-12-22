@@ -35,6 +35,7 @@ Feature: mod-lists integration tests
       | 'inventory-storage.authorities.collection.get'                  |
       | 'inventory-storage.authorities.item.delete'                     |
       | 'inventory-storage.authority-source-files.collection.get'       |
+      | 'inventory-storage.authority-source-files.item.post'            |
       | 'inventory.instances.item.post'                                 |
       | 'metadata-provider.jobExecutions.collection.get'                |
       | 'accounts.collection.get'                                       |

@@ -35,7 +35,7 @@ Feature: FQM API: Query and retrieve MARC Leader and control field (006, 007, 00
     * configure continueOnStepFailure = { enabled: true, continueAfter: false, keywords: ['match'] }
 
     # Step 1: a leader position is queryable and added to the results as its own column, holding only that position.
-    # (The "MARC ldr/06" label isn't part of the query API response; it is checked in the CSV header in step 11.)
+    # (The "MARC LDR/06" label isn't part of the query API response; it is checked in the CSV header in step 11.)
     * def r = run({ "marc_bib.marc_ldr_p06": { "$eq": "m" } })
     * match r.status == 'SUCCESS'
     * match records(r) == ['R7']
@@ -44,7 +44,7 @@ Feature: FQM API: Query and retrieve MARC Leader and control field (006, 007, 00
     # Step 2: leader ranges
     * def r = run({ "marc_bib.marc_ldr_p05_07": { "$eq": "cas" } })
     * match records(r) == ['R2']
-    * def r = run({ "marc_bib.marc_ldr_p18_22": { "$eq": "i#450" } })
+    * def r = run({ "marc_bib.marc_ldr_p18_22": { "$eq": "i\\450" } })
     * match records(r) == ['R1', 'R4', 'R5', 'R6']
 
     # Step 3: $ne and $nin include F1, which has no MARC record and so no value
@@ -76,20 +76,20 @@ Feature: FQM API: Query and retrieve MARC Leader and control field (006, 007, 00
     * def r = run({ "marc_bib.marc_007_p00_01": { "$eq": "cr" } })
     * match records(r) == ['R7']
 
-    # Step 7: repeated 006 - R2 is returned in one row, and a byte shared by both fields is returned once
+    # Step 7: repeated 006 - R2 is returned in one row, and each 006 occurrence returns its own value (a shared byte appears twice)
     * def r = run({ "marc_bib.marc_006_p00": { "$eq": "a" } })
     * match records(r) == ['R1', 'R2']
     * match karate.sizeOf(r.content) == 2
-    * match column(r, 'marc_bib.marc_006_p00', ['R2']) == { R2: ['a'] }
+    * match column(r, 'marc_bib.marc_006_p00', ['R2']) == { R2: ['a', 'a'] }
     * def r = run({ "marc_bib.marc_006_p01": { "$eq": "x" } })
     * match records(r) == ['R2']
     * def r2Row = h.rowOf(r.content, idField, ids, 'R2')
     * match r2Row['marc_bib.marc_006_p01'] contains only ['x', 'y']
 
-    # Step 8: 007 $empty; a short 008 gives [""], a missing 008 (or no MARC record) gives []
+    # Step 8: 007 $empty; a short 008, a missing 008 and no MARC record all give []
     * def r = run({ "marc_bib.marc_007_p00": { "$empty": true } }, ['marc_bib.marc_008_p35_37'])
     * match records(r) == ['F1', 'R4', 'R5', 'R6']
-    * match column(r, 'marc_bib.marc_008_p35_37', ['R4', 'R5', 'R6', 'F1']) == { R4: ['eng'], R5: [''], R6: [], F1: [] }
+    * match column(r, 'marc_bib.marc_008_p35_37', ['R4', 'R5', 'R6', 'F1']) == { R4: ['eng'], R5: [], R6: [], F1: [] }
     * def r = run({ "marc_bib.marc_007_p00": { "$empty": false } })
     * match records(r) == ['R1', 'R2', 'R3', 'R7']
 

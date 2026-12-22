@@ -39,7 +39,6 @@ Feature: mod-fqm-manager integration tests
       | 'converter-storage.jobprofile.post'                                |
       | 'converter-storage.mappingprofile.post'                            |
       | 'converter-storage.matchprofile.post'                              |
-      | 'data-import.upload.file.post'                                     |
       | 'data-import.assembleStorageFile.post'                             |
       | 'data-import.uploadDefinitions.item.get'                           |
       | 'data-import.uploadDefinitions.processFiles.item.post'             |
@@ -98,6 +97,7 @@ Feature: mod-fqm-manager integration tests
       | 'inventory-storage.authorities.collection.get'                     |
       | 'inventory-storage.authority-note-types.collection.get'            |
       | 'inventory-storage.authority-source-files.collection.get'          |
+      | 'inventory-storage.authority-source-files.item.post'               |
       | 'inventory-storage.alternative-title-types.collection.get'         |
       | 'inventory-storage.call-number-types.collection.get'               |
       | 'inventory-storage.call-number-types.item.post'                    |

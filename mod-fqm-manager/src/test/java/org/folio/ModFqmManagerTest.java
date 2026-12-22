@@ -35,21 +35,21 @@ public class ModFqmManagerTest extends TestBaseEureka {
     static List<Arguments> features() {
         return Stream
                 .of(
-//                        "entity-types",
-//                        "validate-entity-type",
-//                        "custom-entity-types",
-//                        "migration",
-//                        "query/basic-usage",
-//                        "query/operators-basic",
-//                        "query/operators-array",
-//                        "query/per-entity-type",
-//                        "query/marc-fields",
-                        "query/marc-byte-positions-srs"//,
-//                        "query/marc-byte-positions-instance",
-//                        "query/marc-byte-positions-authority",
-//                        "query/special-field-tests",
-//                        "query/validation",
-//                        "consortia/consortia-fqm"
+                        "entity-types",
+                        "validate-entity-type",
+                        "custom-entity-types",
+                        "migration",
+                        "query/basic-usage",
+                        "query/operators-basic",
+                        "query/operators-array",
+                        "query/per-entity-type",
+                        "query/marc-fields",
+                        "query/marc-byte-positions-srs",
+                        "query/marc-byte-positions-instance",
+                        "query/marc-byte-positions-authority",
+                        "query/special-field-tests",
+                        "query/validation",
+                        "consortia/consortia-fqm"
                 )
                 .map(Arguments::of)
                 .toList();

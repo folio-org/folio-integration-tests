@@ -59,17 +59,17 @@ Feature: Export lists with MARC byte-position columns to CSV
 
     # 6 data rows: R7 has m at LDR/06
     * match csv.labels == ['R1', 'R2', 'R3', 'R4', 'R5', 'R6']
-    * match csv.header contains ['MARC ldr/06', 'MARC 008/35-37', 'MARC 006/00']
-    # R2's two 006 fields share 006/00, so it is written once; blanks are #; a short or missing 008 is an empty cell
-    * match cells(csv, ['MARC ldr/06', 'MARC 008/35-37', 'MARC 006/00']) ==
+    * match csv.header contains ['MARC LDR/06', 'MARC 008/35-37', 'MARC 006/00']
+    # R2's two 006 fields each return a value for 006/00 (the cell must hold two a's; the separator isn't asserted); blanks are \; a short or missing 008 is an empty cell
+    * match cells(csv, ['MARC LDR/06', 'MARC 008/35-37', 'MARC 006/00']) ==
       """
       {
-        R1: { 'MARC ldr/06': 'a', 'MARC 008/35-37': 'eng', 'MARC 006/00': 'a' },
-        R2: { 'MARC ldr/06': 'a', 'MARC 008/35-37': 'fre', 'MARC 006/00': 'a' },
-        R3: { 'MARC ldr/06': 'a', 'MARC 008/35-37': '###', 'MARC 006/00': '' },
-        R4: { 'MARC ldr/06': 'a', 'MARC 008/35-37': 'eng', 'MARC 006/00': '' },
-        R5: { 'MARC ldr/06': 'a', 'MARC 008/35-37': '', 'MARC 006/00': '' },
-        R6: { 'MARC ldr/06': 'a', 'MARC 008/35-37': '', 'MARC 006/00': '' }
+        R1: { 'MARC LDR/06': 'a', 'MARC 008/35-37': 'eng', 'MARC 006/00': 'a' },
+        R2: { 'MARC LDR/06': 'a', 'MARC 008/35-37': 'fre', 'MARC 006/00': '#? _.replace(/[^a]/g, "") == "aa"' },
+        R3: { 'MARC LDR/06': 'a', 'MARC 008/35-37': '\\\\\\', 'MARC 006/00': '' },
+        R4: { 'MARC LDR/06': 'a', 'MARC 008/35-37': 'eng', 'MARC 006/00': '' },
+        R5: { 'MARC LDR/06': 'a', 'MARC 008/35-37': '', 'MARC 006/00': '' },
+        R6: { 'MARC LDR/06': 'a', 'MARC 008/35-37': '', 'MARC 006/00': '' }
       }
       """
     * configure continueOnStepFailure = false
@@ -82,17 +82,17 @@ Feature: Export lists with MARC byte-position columns to CSV
 
     # 7 data rows: R1-R6 and F1 (R7 has m at LDR/06)
     * match csv.labels == ['F1', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6']
-    * match csv.header contains ['MARC ldr/06', 'MARC 008/35-37', 'MARC 006/00']
-    * match cells(csv, ['MARC ldr/06', 'MARC 008/35-37', 'MARC 006/00']) ==
+    * match csv.header contains ['MARC LDR/06', 'MARC 008/35-37', 'MARC 006/00']
+    * match cells(csv, ['MARC LDR/06', 'MARC 008/35-37', 'MARC 006/00']) ==
       """
       {
-        R1: { 'MARC ldr/06': 'a', 'MARC 008/35-37': 'eng', 'MARC 006/00': 'a' },
-        R2: { 'MARC ldr/06': 'a', 'MARC 008/35-37': 'fre', 'MARC 006/00': 'a' },
-        R3: { 'MARC ldr/06': 'a', 'MARC 008/35-37': '###', 'MARC 006/00': '' },
-        R4: { 'MARC ldr/06': 'a', 'MARC 008/35-37': 'eng', 'MARC 006/00': '' },
-        R5: { 'MARC ldr/06': 'a', 'MARC 008/35-37': '', 'MARC 006/00': '' },
-        R6: { 'MARC ldr/06': 'a', 'MARC 008/35-37': '', 'MARC 006/00': '' },
-        F1: { 'MARC ldr/06': '', 'MARC 008/35-37': '', 'MARC 006/00': '' }
+        R1: { 'MARC LDR/06': 'a', 'MARC 008/35-37': 'eng', 'MARC 006/00': 'a' },
+        R2: { 'MARC LDR/06': 'a', 'MARC 008/35-37': 'fre', 'MARC 006/00': '#? _.replace(/[^a]/g, "") == "aa"' },
+        R3: { 'MARC LDR/06': 'a', 'MARC 008/35-37': '\\\\\\', 'MARC 006/00': '' },
+        R4: { 'MARC LDR/06': 'a', 'MARC 008/35-37': 'eng', 'MARC 006/00': '' },
+        R5: { 'MARC LDR/06': 'a', 'MARC 008/35-37': '', 'MARC 006/00': '' },
+        R6: { 'MARC LDR/06': 'a', 'MARC 008/35-37': '', 'MARC 006/00': '' },
+        F1: { 'MARC LDR/06': '', 'MARC 008/35-37': '', 'MARC 006/00': '' }
       }
       """
     * configure continueOnStepFailure = false
@@ -109,15 +109,15 @@ Feature: Export lists with MARC byte-position columns to CSV
 
     # 5 data rows: A2 has c at LDR/05
     * match csv.labels == ['A1', 'A3', 'A4', 'A5', 'A6']
-    * match csv.header contains ['MARC ldr/17-18', 'MARC 008/33']
-    * match cells(csv, ['MARC ldr/17-18', 'MARC 008/33']) ==
+    * match csv.header contains ['MARC LDR/17-18', 'MARC 008/33']
+    * match cells(csv, ['MARC LDR/17-18', 'MARC 008/33']) ==
       """
       {
-        A1: { 'MARC ldr/17-18': 'nc', 'MARC 008/33': 'a' },
-        A3: { 'MARC ldr/17-18': 'n#', 'MARC 008/33': 'n' },
-        A4: { 'MARC ldr/17-18': 'nc', 'MARC 008/33': 'a' },
-        A5: { 'MARC ldr/17-18': 'nc', 'MARC 008/33': '' },
-        A6: { 'MARC ldr/17-18': 'nc', 'MARC 008/33': '' }
+        A1: { 'MARC LDR/17-18': 'nc', 'MARC 008/33': 'a' },
+        A3: { 'MARC LDR/17-18': 'n\\', 'MARC 008/33': 'n' },
+        A4: { 'MARC LDR/17-18': 'nc', 'MARC 008/33': 'a' },
+        A5: { 'MARC LDR/17-18': 'nc', 'MARC 008/33': '' },
+        A6: { 'MARC LDR/17-18': 'nc', 'MARC 008/33': '' }
       }
       """
     * configure continueOnStepFailure = false

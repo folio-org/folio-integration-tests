@@ -13,6 +13,12 @@ Feature: Seed data for the MARC byte-position test cases (FAT-29029; TestRail C1
   # Returns: bibIds { R1: instanceId, ... }, bibRecordIds { R1: SRS record id, ... }, bibLeaders { R1: leader, ... }
   @SeedBibs
   Scenario: Import the bib records
+    # The test tenant has no reference data; the default instance mapping falls back to this instance type, so it must exist.
+    Given path 'instance-types'
+    And request { id: 'fe19bae4-da28-472b-be90-d442e2428ead', name: 'unspecified', code: 'zzz', source: 'rdacontent' }
+    When method POST
+    Then assert responseStatus == 201 || responseStatus == 422
+
     * def imported = call read('@ImportMarcFile') { fileName: 'marc_bib_records_ldr_006-008.mrc', recordType: 'MARC_BIB', labelTag: '245', externalIdKey: 'instanceId', expectedRecords: 7, jobProfileInfo: { id: 'e34d7b92-9b83-11eb-a8b3-0242ac130003', name: 'Default - Create instance and SRS MARC Bib', dataType: 'MARC' } }
     * def bibIds = imported.externalIds
     * def bibRecordIds = imported.recordIds
@@ -32,6 +38,12 @@ Feature: Seed data for the MARC byte-position test cases (FAT-29029; TestRail C1
   # Returns: authorityIds { A1: authorityId, ... }
   @SeedAuthorities
   Scenario: Import the authority records
+    # The test tenant has no authority source files; a source file whose code matches the seeded identifiers' prefix is created so the import can derive naturalId.
+    Given path 'authority-source-files'
+    And request { id: '0a7c4e2d-3d1b-4f0e-9a52-29029f00a001', name: 'FAT-29029 local source file', code: 'fat', type: 'Names', baseUrl: 'http://fat29029.example.org/' }
+    When method POST
+    Then assert responseStatus == 201 || responseStatus == 422
+
     * def suffix = random_string() + randomMillis()
     * def defaultCreateAuthorityActionId = '7915c72e-c6af-4962-969d-403c7238b051'
 
@@ -164,39 +176,53 @@ Feature: Seed data for the MARC byte-position test cases (FAT-29029; TestRail C1
     Then status 201
     * def uploadDefinitionId = response.id
     * def fileDefinitionId = response.fileDefinitions[0].id
-    * def jobExecutionId = response.fileDefinitions[0].jobExecutionId
 
-    * configure headers = { 'Content-Type': 'application/octet-stream', 'x-okapi-token': '#(okapitoken)', 'x-okapi-tenant': '#(testTenant)', 'Accept': '*/*' }
-    Given path 'data-import/uploadDefinitions', uploadDefinitionId, 'files', fileDefinitionId
-    And request karate.readAsBytes(marcDataPath + fileName)
-    When method POST
+    Given path 'data-import/uploadUrl'
+    And param filename = fileName
+    When method GET
     Then status 200
+    * def uploadUrl = response.url
+    * def uploadKey = response.key
+    * def uploadId = response.uploadId
 
-    * configure headers = { 'Content-Type': 'application/json', 'x-okapi-token': '#(okapitoken)', 'x-okapi-tenant': '#(testTenant)', 'Accept': '*/*' }
+    Given url uploadUrl
+    And header Content-Type = 'application/octet-stream'
+    And request karate.readAsBytes(marcDataPath + fileName)
+    When method PUT
+    Then status 200
+    # Header names are case-insensitive; S3-compatible stores differ in how they spell ETag.
+    * def eTag = karate.response.header('etag')
+    * url baseUrl
+
+    Given path 'data-import/uploadDefinitions', uploadDefinitionId, 'files', fileDefinitionId, 'assembleStorageFile'
+    And request { uploadId: '#(uploadId)', key: '#(uploadKey)', tags: ['#(eTag)'] }
+    When method POST
+    Then status 204
+
     Given path 'data-import/uploadDefinitions', uploadDefinitionId
     When method GET
     Then status 200
     * def uploadDefinition = response
-    * def sourcePath = uploadDefinition.fileDefinitions[0].sourcePath
 
     Given path 'data-import/uploadDefinitions', uploadDefinitionId, 'processFiles'
     And request { uploadDefinition: '#(uploadDefinition)', jobProfileInfo: '#(jobProfileInfo)' }
     When method POST
     Then status 204
 
-    # The job for this upload is found by its source path. With file splitting on, it is a COMPOSITE_PARENT whose records
+    # The job for this upload is found by its S3 key. With file splitting on, it is a COMPOSITE_PARENT whose records
     # live under its children; otherwise it is a single job holding the records itself.
+    * def isTopLevelJobForKey = function(job) { return job.sourcePath == uploadKey && job.subordinationType != 'COMPOSITE_CHILD' }
     * def isDone = function(job) { return job.status == 'COMMITTED' || job.status == 'ERROR' || job.status == 'DISCARDED' || job.status == 'CANCELLED' }
     Given path 'metadata-provider/jobExecutions'
     And params { limit: 1000, sortBy: 'started_date,desc' }
-    And retry until responseStatus == 200 && karate.filter(karate.get('response.jobExecutions', []), function(job) { return job.id == jobExecutionId && isDone(job) }).length > 0
+    And retry until responseStatus == 200 && karate.filter(karate.get('response.jobExecutions', []), function(job) { return isTopLevelJobForKey(job) && isDone(job) }).length > 0
     When method GET
     Then status 200
-    * def job = karate.filter(response.jobExecutions, function(j) { return j.id == jobExecutionId })[0]
+    * def job = karate.filter(response.jobExecutions, isTopLevelJobForKey)[0]
     * match job.status == 'COMMITTED'
 
-    * def snapshotIds = karate.append([], jobExecutionId)
-#    * if (job.subordinationType == 'COMPOSITE_PARENT') karate.set('snapshotIds', karate.call('@ChildJobIds', { parentJobId: job.id }).childJobIds)
+    * def snapshotIds = [job.id]
+    * if (job.subordinationType == 'COMPOSITE_PARENT') karate.set('snapshotIds', karate.call('@ChildJobIds', { parentJobId: job.id }).childJobIds)
 
     * def fetchRecords = function(snapshotId) { return karate.call('@SourceRecords', { snapshotId: snapshotId, recordType: recordType, externalIdKey: externalIdKey }).sourceRecords }
     * def collectRecords =
