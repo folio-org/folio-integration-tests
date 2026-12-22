@@ -7,7 +7,6 @@ Feature: Usage Consolidation
     * def samplesPath = 'classpath:promin/mod-kb-ebsco-java/features/samples/usage-consolidation/'
 
     * def credentialId = karate.properties['credentialId']
-    * def customerKeyAnonymized = '****************************************'
 
  #   ================= positive test cases =================
 
@@ -17,6 +16,13 @@ Feature: Usage Consolidation
     Then status 200
     And match responseType == 'json'
     And match response.attributes.isPresent == false
+
+  Scenario: GET Usage Consolidation status by KB credentials id returns not enabled when no API credentials and no settings
+    Given path '/eholdings/kb-credentials', credentialId, 'uc/status'
+    When method GET
+    Then status 200
+    And match response.type == 'ucStatus'
+    And match response.attributes == { connected: false, reason: 'notEnabled' }
 
   Scenario: PUT Usage Consolidation credentials with 204 on success
     Given path '/eholdings/uc-credentials'
@@ -31,13 +37,25 @@ Feature: Usage Consolidation
     And match responseType == 'json'
     And match response.attributes.isPresent == true
 
+  Scenario: GET Usage Consolidation status by KB credentials id returns not enabled when no settings
+    Given path '/eholdings/kb-credentials', credentialId, 'uc/status'
+    When method GET
+    Then status 200
+    And match response.attributes == { connected: false, reason: 'notEnabled' }
+
+    Given path '/eholdings/uc/status'
+    When method GET
+    Then status 200
+    And match response.attributes == { connected: false, reason: 'notEnabled' }
+
   Scenario: POST Usage Consolidation settings by KB credentials id with 201 on success
     Given path '/eholdings/kb-credentials', credentialId, 'uc'
     And def requestEntity = read(samplesPath + 'ucSettings.json')
     And request requestEntity
     When method POST
     Then status 201
-    And match response.attributes.customerKey == customerKeyAnonymized
+    And match response.attributes.credentialsId == credentialId
+    And match response.attributes.customerKey == '#notpresent'
     And match response.attributes.startMonth == requestEntity.data.attributes.startMonth
     And match response.attributes.currency == requestEntity.data.attributes.currency
     And match response.attributes.platformType == requestEntity.data.attributes.platformType
@@ -47,7 +65,7 @@ Feature: Usage Consolidation
     And def requestEntity = read(samplesPath + 'ucSettings.json')
     When method GET
     Then status 200
-    And match response.attributes.customerKey == customerKeyAnonymized
+    And match response.attributes.customerKey == '#notpresent'
     And match response.attributes.startMonth == requestEntity.data.attributes.startMonth
     And match response.attributes.currency == requestEntity.data.attributes.currency
     And match response.attributes.platformType == requestEntity.data.attributes.platformType
@@ -64,25 +82,31 @@ Feature: Usage Consolidation
     Given path '/eholdings/kb-credentials', credentialId, 'uc'
     When method GET
     Then status 200
-    And match response.attributes.customerKey == customerKeyAnonymized
     And match response.attributes.startMonth == requestEntity.data.attributes.startMonth
     And match response.attributes.currency == requestEntity.data.attributes.currency
     And match response.attributes.platformType == requestEntity.data.attributes.platformType
 
-  Scenario: GET Usage Consolidation settings customer key by KB credentials id with 200 on success
-    Given path '/eholdings/kb-credentials', credentialId, 'uc/key'
-    And def requestEntity = read(samplesPath + 'ucSettings.json')
+  Scenario: GET Usage Consolidation settings with 200 on success
+    Given path '/eholdings/uc'
     When method GET
     Then status 200
     And match response.attributes.credentialsId == credentialId
-    And match response.attributes.customerKey == requestEntity.data.attributes.customerKey
+    And match response.attributes.customerKey == '#notpresent'
 
-  Scenario: GET Usage Consolidation settings with 200 on success
-    Given path '/eholdings/uc'
-    And def requestEntity = read(samplesPath + 'ucSettings.json')
+  Scenario: GET Usage Consolidation status by KB credentials id returns connected when settings are saved
+    Given path '/eholdings/kb-credentials', credentialId, 'uc/status'
     When method GET
     Then status 200
-    And match response.attributes.customerKey == customerKeyAnonymized
+    And match response.type == 'ucStatus'
+    And match response.attributes.connected == true
+    And match response.attributes.reason == '##null'
+
+  Scenario: GET Usage Consolidation status for the user's KB credentials returns connected when settings are saved
+    Given path '/eholdings/uc/status'
+    When method GET
+    Then status 200
+    And match response.attributes.connected == true
+    And match response.attributes.reason == '##null'
 
 #   ================= negative test cases =================
 
@@ -167,10 +191,17 @@ Feature: Usage Consolidation
     When method PATCH
     Then status 400
 
-  Scenario: GET Usage Consolidation settings customer key by KB credentials id should return 404 if no customer key found
-    Given path '/eholdings/kb-credentials', uuid(), 'uc/key'
+  Scenario: GET Usage Consolidation status by KB credentials id should return 404 if no KB credentials found
+    Given path '/eholdings/kb-credentials', uuid(), 'uc/status'
     When method GET
     Then status 404
+    And match response.errors[0].title contains 'KbCredentials not found by id'
+
+  Scenario: DELETE Usage Consolidation settings by KB credentials id should return 404 if no KB credentials found
+    Given path '/eholdings/kb-credentials', uuid(), 'uc'
+    When method DELETE
+    Then status 404
+    And match response.errors[0].title contains 'KbCredentials not found by id'
 
   Scenario: GET Usage Consolidation settings should return 404 if no settings found
     Given path '/eholdings/kb-credentials', uuid(), 'uc'
@@ -214,3 +245,30 @@ Feature: Usage Consolidation
     When method PUT
     Then status 422
     And match response.errors[0].title == 'Invalid Usage Consolidation Credentials'
+
+#   ================= disable Usage Consolidation =================
+
+  Scenario: DELETE Usage Consolidation settings by KB credentials id with 204 on success
+    Given path '/eholdings/kb-credentials', credentialId, 'uc'
+    When method DELETE
+    Then status 204
+
+    Given path '/eholdings/kb-credentials', credentialId, 'uc'
+    When method GET
+    Then status 404
+
+    Given path '/eholdings/kb-credentials', credentialId, 'uc/status'
+    When method GET
+    Then status 200
+    And match response.attributes == { connected: false, reason: 'notEnabled' }
+
+    # the API credentials are shared by all KB credentials: disabling keeps them
+    Given path '/eholdings/uc-credentials'
+    When method GET
+    Then status 200
+    And match response.attributes.isPresent == true
+
+  Scenario: DELETE Usage Consolidation settings by KB credentials id with 204 when no settings present
+    Given path '/eholdings/kb-credentials', credentialId, 'uc'
+    When method DELETE
+    Then status 204

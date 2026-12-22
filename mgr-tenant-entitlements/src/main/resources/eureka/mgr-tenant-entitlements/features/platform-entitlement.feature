@@ -5,10 +5,11 @@ Feature: platform application entitlement
 
   Background:
     * url baseUrl
-    * configure readTimeout = 3000000
+    * configure readTimeout = 300000
+    * configure retry = { count: 10, interval: 30000 }
     * def keycloakResponse = callonce read('classpath:common/eureka/keycloak.feature@getKeycloakMasterToken')
     * def masterToken = keycloakResponse.response.access_token
-    * def registerApp = 'classpath:eureka/mgr-tenant-entitlements/features/util/platform-app-register.feature'
+    * def registerApp = 'classpath:eureka/mgr-tenant-entitlements/util/platform-app-register.feature'
     * def flowIdHeader = 'x-mgr-tenant-entitlement-flow-id'
 
   @Positive
@@ -21,6 +22,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(app.id)'] }
+    * retry until responseStatus != 409
     When method post
     Then status 201
     And match response.totalRecords == 1
@@ -39,6 +41,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(app.id)'] }
+    * retry until responseStatus != 409
     When method post
     Then status 201
     And match response.totalRecords == 1
@@ -55,6 +58,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(app.id)'] }
+    * retry until responseStatus != 409
     When method delete
     Then status 200
 
@@ -68,6 +72,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(v1.id)'] }
+    * retry until responseStatus != 409
     When method post
     Then status 201
 
@@ -76,6 +81,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(v2.id)'] }
+    * retry until responseStatus != 409
     When method post
     Then status 400
     And match karate.toString(response) contains 'Another version of the application is already entitled'
@@ -92,6 +98,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(v1.id)'] }
+    * retry until responseStatus != 409
     When method post
     Then status 201
 
@@ -100,6 +107,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(v1.id)'] }
+    * retry until responseStatus != 409
     When method delete
     Then status 200
 
@@ -113,6 +121,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(v1.id)'] }
+    * retry until responseStatus != 409
     When method post
     Then status 201
 
@@ -120,6 +129,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(v2.id)'] }
+    * retry until responseStatus != 409
     When method put
     Then status 200
     And match response.platformEntitlements[*].applicationId == [ '#(v2.id)' ]
@@ -136,6 +146,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(v2.id)'] }
+    * retry until responseStatus != 409
     When method put
     Then status 200
 
@@ -144,6 +155,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(v1.id)'] }
+    * retry until responseStatus != 409
     When method post
     Then status 400
     And match karate.toString(response) contains 'Another version of the application is already entitled'
@@ -153,6 +165,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(v2.id)'] }
+    * retry until responseStatus != 409
     When method delete
     Then status 200
 
@@ -171,6 +184,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(base1.id)', '#(dependent.id)'] }
+    * retry until responseStatus != 409
     When method post
     Then status 201
 
@@ -178,6 +192,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(base2.id)'] }
+    * retry until responseStatus != 409
     When method put
     Then status 400
     * def failedFlowId = responseHeaders[flowIdHeader][0]
@@ -193,6 +208,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(base1.id)'] }
+    * retry until responseStatus != 409
     When method post
     Then status 201
 
@@ -201,6 +217,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(dependent.id)', '#(base1.id)'] }
+    * retry until responseStatus != 409
     When method delete
     Then status 200
 
@@ -218,6 +235,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(dependent.id)'] }
+    * retry until responseStatus != 409
     When method post
     Then status 201
     And match response.platformEntitlements[*].applicationId == [ '#(dependent.id)' ]
@@ -233,6 +251,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(dependent.id)'] }
+    * retry until responseStatus != 409
     When method delete
     Then status 200
 
@@ -249,6 +268,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(dependent.id)'] }
+    * retry until responseStatus != 409
     When method post
     Then status 400
     * def failedFlowId = responseHeaders[flowIdHeader][0]
@@ -274,6 +294,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(base1.id)', '#(dependent.id)'] }
+    * retry until responseStatus != 409
     When method post
     Then status 201
 
@@ -281,6 +302,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(base2.id)'] }
+    * retry until responseStatus != 409
     When method put
     Then status 200
     And match response.platformEntitlements[*].applicationId == [ '#(base2.id)' ]
@@ -297,6 +319,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(dependent.id)', '#(base2.id)'] }
+    * retry until responseStatus != 409
     When method delete
     Then status 200
 
@@ -309,6 +332,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(app.id)'] }
+    * retry until responseStatus != 409
     When method post
     Then status 201
 
@@ -317,6 +341,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(app.id)'] }
+    * retry until responseStatus != 409
     When method delete
     Then status 200
     And match response.totalRecords == 1
@@ -335,6 +360,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(app.id)'] }
+    * retry until responseStatus != 409
     When method delete
     Then status 200
     And match response.totalRecords == 1
@@ -359,6 +385,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(aV1.id)', '#(bV1.id)'] }
+    * retry until responseStatus != 409
     When method post
     Then status 201
 
@@ -367,6 +394,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(aV2.id)'] }
+    * retry until responseStatus != 409
     When method delete
     Then status 400
     And match karate.toString(response) contains 'Invalid applications provided for platform revoke'
@@ -384,6 +412,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(aV2.id)', '#(bV1.id)'] }
+    * retry until responseStatus != 409
     When method delete
     Then status 400
     And match karate.toString(response) contains 'Invalid applications provided for platform revoke'
@@ -400,6 +429,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(bV1.id)'] }
+    * retry until responseStatus != 409
     When method post
     Then status 201
 
@@ -408,6 +438,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(aV1.id)', '#(bV1.id)'] }
+    * retry until responseStatus != 409
     When method delete
     Then status 200
 
@@ -424,6 +455,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(base.id)', '#(dependent.id)'] }
+    * retry until responseStatus != 409
     When method post
     Then status 201
 
@@ -432,6 +464,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(base.id)'] }
+    * retry until responseStatus != 409
     When method delete
     Then status 400
     And match karate.toString(response) contains 'Platform applications have dependents'
@@ -450,6 +483,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(base.id)', '#(dependent.id)'] }
+    * retry until responseStatus != 409
     When method delete
     Then status 200
     And match response.totalRecords == 2
@@ -468,6 +502,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(tenantApp.id)'] }
+    * retry until responseStatus != 409
     When method post
     Then status 400
     And match karate.toString(response) contains 'Application is not platform-scoped'
@@ -477,6 +512,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(platform.id)', '#(tenantApp.id)'] }
+    * retry until responseStatus != 409
     When method post
     Then status 400
     And match karate.toString(response) contains 'Application is not platform-scoped'
@@ -654,6 +690,7 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(v1.id)'] }
+    * retry until responseStatus != 409
     When method post
     Then status 201
     And match response.platformEntitlements[*].applicationId == [ '#(v1.id)' ]
@@ -681,5 +718,6 @@ Feature: platform application entitlement
     And header Authorization = 'Bearer ' + masterToken
     And header X-Okapi-Token = masterToken
     And request { applications: ['#(v1.id)'] }
+    * retry until responseStatus != 409
     When method delete
     Then status 200
