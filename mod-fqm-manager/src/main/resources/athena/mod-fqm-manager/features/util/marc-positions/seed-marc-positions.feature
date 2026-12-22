@@ -5,7 +5,7 @@ Feature: Seed data for the MARC byte-position test cases (FAT-29029; TestRail C1
 
   Background:
     * url baseUrl
-    * configure retry = { count: 60, interval: 6000 }
+    * configure retry = { count: 60, interval: 3000 }
     * def h = call read('classpath:athena/mod-fqm-manager/features/util/marc-positions/marc-positions-helpers.js')
     * def marcDataPath = 'classpath:athena/mod-fqm-manager/features/samples/marc-data/'
 
@@ -164,53 +164,39 @@ Feature: Seed data for the MARC byte-position test cases (FAT-29029; TestRail C1
     Then status 201
     * def uploadDefinitionId = response.id
     * def fileDefinitionId = response.fileDefinitions[0].id
+    * def jobExecutionId = response.fileDefinitions[0].jobExecutionId
 
-    Given path 'data-import/uploadUrl'
-    And param filename = fileName
-    When method GET
-    Then status 200
-    * def uploadUrl = response.url
-    * def uploadKey = response.key
-    * def uploadId = response.uploadId
-
-    Given url uploadUrl
-    And header Content-Type = 'application/octet-stream'
+    * configure headers = { 'Content-Type': 'application/octet-stream', 'x-okapi-token': '#(okapitoken)', 'x-okapi-tenant': '#(testTenant)', 'Accept': '*/*' }
+    Given path 'data-import/uploadDefinitions', uploadDefinitionId, 'files', fileDefinitionId
     And request karate.readAsBytes(marcDataPath + fileName)
-    When method PUT
-    Then status 200
-    # Header names are case-insensitive; S3-compatible stores differ in how they spell ETag.
-    * def eTag = karate.response.header('etag')
-    * url baseUrl
-
-    Given path 'data-import/uploadDefinitions', uploadDefinitionId, 'files', fileDefinitionId, 'assembleStorageFile'
-    And request { uploadId: '#(uploadId)', key: '#(uploadKey)', tags: ['#(eTag)'] }
     When method POST
-    Then status 204
+    Then status 200
 
+    * configure headers = { 'Content-Type': 'application/json', 'x-okapi-token': '#(okapitoken)', 'x-okapi-tenant': '#(testTenant)', 'Accept': '*/*' }
     Given path 'data-import/uploadDefinitions', uploadDefinitionId
     When method GET
     Then status 200
     * def uploadDefinition = response
+    * def sourcePath = uploadDefinition.fileDefinitions[0].sourcePath
 
     Given path 'data-import/uploadDefinitions', uploadDefinitionId, 'processFiles'
     And request { uploadDefinition: '#(uploadDefinition)', jobProfileInfo: '#(jobProfileInfo)' }
     When method POST
     Then status 204
 
-    # The job for this upload is found by its S3 key. With file splitting on, it is a COMPOSITE_PARENT whose records
+    # The job for this upload is found by its source path. With file splitting on, it is a COMPOSITE_PARENT whose records
     # live under its children; otherwise it is a single job holding the records itself.
-    * def isTopLevelJobForKey = function(job) { return job.sourcePath == uploadKey && job.subordinationType != 'COMPOSITE_CHILD' }
     * def isDone = function(job) { return job.status == 'COMMITTED' || job.status == 'ERROR' || job.status == 'DISCARDED' || job.status == 'CANCELLED' }
     Given path 'metadata-provider/jobExecutions'
     And params { limit: 1000, sortBy: 'started_date,desc' }
-    And retry until responseStatus == 200 && karate.filter(karate.get('response.jobExecutions', []), function(job) { return isTopLevelJobForKey(job) && isDone(job) }).length > 0
+    And retry until responseStatus == 200 && karate.filter(karate.get('response.jobExecutions', []), function(job) { return job.id == jobExecutionId && isDone(job) }).length > 0
     When method GET
     Then status 200
-    * def job = karate.filter(response.jobExecutions, isTopLevelJobForKey)[0]
+    * def job = karate.filter(response.jobExecutions, function(j) { return j.id == jobExecutionId })[0]
     * match job.status == 'COMMITTED'
 
-    * def snapshotIds = [job.id]
-    * if (job.subordinationType == 'COMPOSITE_PARENT') karate.set('snapshotIds', karate.call('@ChildJobIds', { parentJobId: job.id }).childJobIds)
+    * def snapshotIds = karate.append([], jobExecutionId)
+#    * if (job.subordinationType == 'COMPOSITE_PARENT') karate.set('snapshotIds', karate.call('@ChildJobIds', { parentJobId: job.id }).childJobIds)
 
     * def fetchRecords = function(snapshotId) { return karate.call('@SourceRecords', { snapshotId: snapshotId, recordType: recordType, externalIdKey: externalIdKey }).sourceRecords }
     * def collectRecords =

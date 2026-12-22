@@ -26,6 +26,7 @@ Feature: mod-lists integration tests
       | 'converter-storage.jobprofile.post'                             |
       | 'converter-storage.mappingprofile.post'                         |
       | 'converter-storage.matchprofile.post'                           |
+      | 'data-import.upload.file.post'                                  |
       | 'data-import.assembleStorageFile.post'                          |
       | 'data-import.uploadDefinitions.item.get'                        |
       | 'data-import.uploadDefinitions.processFiles.item.post'          |
