@@ -87,9 +87,25 @@ public abstract class TestBaseEureka {
 
   @AfterAll
   public void afterAll() {
-    if (isTestRailEnabled()) {
-      var results = testIntegrationService.getResults();
-      testRailService.createResults(runId, results);
+    try {
+      if (isTestRailEnabled()) {
+        var results = testIntegrationService.getResults();
+        testRailService.createResults(runId, results);
+      }
+    } finally {
+      clearGeneratedTenant();
+    }
+  }
+
+  /**
+   * Forget the tenant name/id generated in {@link #runHook()} so the next test class in the same JVM
+   * gets its own tenant instead of reusing (and re-creating) the one this class has already destroyed.
+   * Values passed from outside (e.g. -DtestTenant) are never cleared.
+   */
+  private void clearGeneratedTenant() {
+    if (shouldCreateTenant) {
+      System.clearProperty(TEST_TENANT.getValue());
+      System.clearProperty(TEST_TENANT_ID.getValue());
     }
   }
 
