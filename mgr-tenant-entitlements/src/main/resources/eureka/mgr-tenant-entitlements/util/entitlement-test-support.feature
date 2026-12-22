@@ -96,7 +96,7 @@ Feature: shared setup and teardown helpers for entitlement read/validation featu
     Then assert responseStatus == expectedStatus
 
   @ignore @getTenantToken
-  Scenario: get an access token of the tenant's module-access client
+  Scenario: get an access token of the tenants module-access client
     # Args: tenantName. Returns accessToken. Mirrors setup-users.feature@getAuthorizationToken for an arbitrary tenant.
     * def keycloakResponse = call read('classpath:common/eureka/keycloak.feature@getKeycloakMasterToken')
     * def keycloakMasterToken = keycloakResponse.response.access_token
@@ -144,3 +144,74 @@ Feature: shared setup and teardown helpers for entitlement read/validation featu
     # The status and body show which layer answered (Kong: no route matched, sidecar: tenant not enabled).
     * karate.log('tenant access probe: tenant =', __arg.tenantName, 'expectServed =', expectServed, 'status =', status, 'body =', response)
     Then assert (status == 200) == expectServed
+
+  @ignore @registerWithInterfaces
+  Scenario: register an application with one module that provides and/or requires interfaces, with discovery
+    # Args: masterToken, applicationName, version, moduleName, provides (optional), requires (optional).
+    # Returns applicationId. Discovery is registered for the module, as entitlement of a module that provides an
+    # interface needs it.
+    * url baseUrl
+    * def provides = __arg.provides || []
+    * def requires = __arg.requires || []
+    * def dependencies = __arg.dependencies || []
+    * def moduleId = __arg.moduleName + '-' + __arg.version
+    * def applicationId = __arg.applicationName + '-' + __arg.version
+    * def applicationDescriptor =
+      """
+      {
+        "name": "#(__arg.applicationName)",
+        "version": "#(__arg.version)",
+        "modules": [ { "id": "#(moduleId)", "name": "#(__arg.moduleName)", "version": "#(__arg.version)" } ],
+        "dependencies": "#(dependencies)",
+        "moduleDescriptors": [ { "id": "#(moduleId)", "name": "#(__arg.moduleName)", "provides": "#(provides)", "requires": "#(requires)" } ]
+      }
+      """
+    Given path 'applications'
+    And param check = true
+    And header Authorization = 'Bearer ' + __arg.masterToken
+    And request applicationDescriptor
+    When method post
+    Then status 201
+    * match response.id == applicationId
+
+    # FAKE location: the host is not a running module. The tests never call the module through it, so the value only
+    # has to be a well-formed URL for the discovery entry.
+    * def location = 'http://' + moduleId + ':8080'
+    * def discovery = [ { "id": "#(moduleId)", "name": "#(__arg.moduleName)", "version": "#(__arg.version)", "location": "#(location)" } ]
+    Given path 'modules', 'discovery'
+    And header Authorization = 'Bearer ' + __arg.masterToken
+    And header X-Okapi-Token = __arg.masterToken
+    And request { discovery: '#(discovery)' }
+    When method post
+    Then status 201
+
+  @ignore @registerApplication
+  Scenario: register an application with a single module, optionally with provides, and no discovery
+    * url baseUrl
+    * def provides = __arg.provides || []
+    * def moduleId = __arg.moduleName + '-' + __arg.version
+    * def applicationId = __arg.applicationName + '-' + __arg.version
+    * def applicationDescriptor =
+      """
+      {
+        "name": "#(__arg.applicationName)",
+        "version": "#(__arg.version)",
+        "modules": [ { "id": "#(moduleId)", "name": "#(__arg.moduleName)", "version": "#(__arg.version)" } ],
+        "moduleDescriptors": [ { "id": "#(moduleId)", "name": "#(__arg.moduleName)", "provides": "#(provides)" } ]
+      }
+      """
+    Given path 'applications'
+    And param check = true
+    And header Authorization = 'Bearer ' + __arg.masterToken
+    And request applicationDescriptor
+    When method post
+    Then status 201
+
+  @ignore @deleteApplication
+  Scenario: delete a registered application
+    * url baseUrl
+    Given path 'applications', __arg.applicationId
+    And header Authorization = 'Bearer ' + __arg.masterToken
+    And header X-Okapi-Token = __arg.masterToken
+    When method delete
+    Then status 204

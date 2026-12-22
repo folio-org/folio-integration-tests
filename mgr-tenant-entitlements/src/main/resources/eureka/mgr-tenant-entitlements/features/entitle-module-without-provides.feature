@@ -9,6 +9,7 @@ Feature: entitlement of modules that provide no interfaces without discovery inf
     * def keycloakResponse = callonce read('classpath:common/eureka/keycloak.feature@getKeycloakMasterToken')
     * def masterToken = keycloakResponse.response.access_token
     * def flowSupport = 'classpath:eureka/mgr-tenant-entitlements/util/entitlement-flow-support.feature'
+    * def support = 'classpath:eureka/mgr-tenant-entitlements/util/entitlement-test-support.feature'
     * def v1 = '1.0.0'
     * def v2 = '2.0.0'
 
@@ -24,8 +25,8 @@ Feature: entitlement of modules that provide no interfaces without discovery inf
     * call read('classpath:common/eureka/tenant.feature@create') { tenantId: '#(tenantId)', tenantName: '#(tenantName)' }
 
     # Register both versions without any discovery information: the modules have no `provides`.
-    * def registeredV1 = call read('@registerApplication') { applicationName: '#(appName)', version: '#(v1)', moduleName: '#(moduleName)', masterToken: '#(masterToken)' }
-    * def registeredV2 = call read('@registerApplication') { applicationName: '#(appName)', version: '#(v2)', moduleName: '#(moduleName)', masterToken: '#(masterToken)' }
+    * def registeredV1 = call read(support + '@registerApplication') { applicationName: '#(appName)', version: '#(v1)', moduleName: '#(moduleName)', masterToken: '#(masterToken)' }
+    * def registeredV2 = call read(support + '@registerApplication') { applicationName: '#(appName)', version: '#(v2)', moduleName: '#(moduleName)', masterToken: '#(masterToken)' }
     * def appIdV1 = registeredV1.applicationId
     * def appIdV2 = registeredV2.applicationId
 
@@ -63,8 +64,8 @@ Feature: entitlement of modules that provide no interfaces without discovery inf
     * match response.totalRecords == 0
 
     * call read('classpath:common/eureka/tenant.feature@delete') { tenantId: '#(tenantId)' }
-    * call read('@deleteApplication') { applicationId: '#(appIdV1)', masterToken: '#(masterToken)' }
-    * call read('@deleteApplication') { applicationId: '#(appIdV2)', masterToken: '#(masterToken)' }
+    * call read(support + '@deleteApplication') { applicationId: '#(appIdV1)', masterToken: '#(masterToken)' }
+    * call read(support + '@deleteApplication') { applicationId: '#(appIdV2)', masterToken: '#(masterToken)' }
 
   @Negative
   Scenario: entitlement fails for a module that declares provides and has no discovery
@@ -78,7 +79,7 @@ Feature: entitlement of modules that provide no interfaces without discovery inf
 
     # AC2: the module declares an interface, so discovery is required and none is registered.
     * def providesDescriptor = [{ id: 'it-provides-api', version: '1.0', handlers: [{ methods: ['GET'], pathPattern: '#("/" + moduleName + "/{id}")' }] }]
-    * def registered = call read('@registerApplication') { applicationName: '#(appName)', version: '#(v1)', moduleName: '#(moduleName)', provides: '#(providesDescriptor)', masterToken: '#(masterToken)' }
+    * def registered = call read(support + '@registerApplication') { applicationName: '#(appName)', version: '#(v1)', moduleName: '#(moduleName)', provides: '#(providesDescriptor)', masterToken: '#(masterToken)' }
     * def appId = registered.applicationId
 
     * def entitled = call read(flowSupport + '@submitEntitle') { tenantId: '#(tenantId)', applicationId: '#(appId)', masterToken: '#(masterToken)' }
@@ -99,33 +100,4 @@ Feature: entitlement of modules that provide no interfaces without discovery inf
     * match response.totalRecords == 0
 
     * call read('classpath:common/eureka/tenant.feature@delete') { tenantId: '#(tenantId)' }
-    * call read('@deleteApplication') { applicationId: '#(appId)', masterToken: '#(masterToken)' }
-
-  @ignore @registerApplication
-  Scenario: register an application with a single module, optionally with provides, and no discovery
-    * def provides = __arg.provides || []
-    * def moduleId = __arg.moduleName + '-' + __arg.version
-    * def applicationId = __arg.applicationName + '-' + __arg.version
-    * def applicationDescriptor =
-      """
-      {
-        "name": "#(__arg.applicationName)",
-        "version": "#(__arg.version)",
-        "modules": [ { "id": "#(moduleId)", "name": "#(__arg.moduleName)", "version": "#(__arg.version)" } ],
-        "moduleDescriptors": [ { "id": "#(moduleId)", "name": "#(__arg.moduleName)", "provides": "#(provides)" } ]
-      }
-      """
-    Given path 'applications'
-    And param check = true
-    And header Authorization = 'Bearer ' + __arg.masterToken
-    And request applicationDescriptor
-    When method post
-    Then status 201
-
-  @ignore @deleteApplication
-  Scenario: delete a registered application
-    Given path 'applications', __arg.applicationId
-    And header Authorization = 'Bearer ' + __arg.masterToken
-    And header X-Okapi-Token = __arg.masterToken
-    When method delete
-    Then status 204
+    * call read(support + '@deleteApplication') { applicationId: '#(appId)', masterToken: '#(masterToken)' }
