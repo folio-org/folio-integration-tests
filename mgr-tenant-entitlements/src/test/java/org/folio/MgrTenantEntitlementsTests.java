@@ -67,6 +67,11 @@ class MgrTenantEntitlementsTests extends TestBaseEureka {
   }
 
   @Test
+  void reinstallApplications() {
+    runFeatureTest("reinstall-applications");
+  }
+
+  @Test
   void sharedModuleApplicationUpgrade() {
     runFeatureTest("shared-module-application-upgrade");
   }

@@ -6,7 +6,7 @@ Feature: upgrade entitled application of a tenant (PUT /entitlements)
 
   Background:
     * url baseUrl
-    * configure readTimeout = 3000000
+    * configure readTimeout = 300000
     * def keycloakResponse = callonce read('classpath:common/eureka/keycloak.feature@getKeycloakMasterToken')
     * def masterToken = keycloakResponse.response.access_token
     * def flowSupport = 'classpath:eureka/mgr-tenant-entitlements/util/entitlement-flow-support.feature'
