@@ -41,7 +41,12 @@ Feature: mod-lists integration tests
       | 'accounts.collection.get'                                       |
       | 'actual-cost-record-storage.actual-cost-records.collection.get' |
       | 'acquisitions-units.units.collection.get'                       |
+      | 'anonymize-storage-requests.post'                               |
+      | 'circulation-storage.cancellation-reasons.collection.get'       |
+      | 'circulation-storage.cancellation-reasons.item.post'            |
       | 'circulation-storage.loan-policies.collection.get'              |
+      | 'circulation-storage.requests.collection.get'                   |
+      | 'circulation-storage.requests.item.post'                        |
       | 'circulation.loans.collection.get'                              |
       | 'departments.collection.get'                                    |
       | 'finance.exchange-rate.item.get'                                |
@@ -81,6 +86,7 @@ Feature: mod-lists integration tests
       | 'inventory-storage.material-types.item.post'                    |
       | 'inventory-storage.nature-of-content-terms.collection.get'      |
       | 'inventory-storage.service-points.collection.get'               |
+      | 'inventory-storage.service-points.item.post'                    |
       | 'inventory-storage.statistical-code-types.collection.get'       |
       | 'inventory-storage.statistical-code-types.item.post'            |
       | 'inventory-storage.statistical-codes.collection.get'            |
@@ -114,6 +120,7 @@ Feature: mod-lists integration tests
       | 'tags.collection.get'                                           |
       | 'tenant-addresses.collection.get'                               |
       | 'usergroups.collection.get'                                     |
+      | 'usergroups.item.post'                                          |
       | 'users.collection.get'                                          |
       | 'users.item.delete'                                             |
       | 'users.item.get'                                                |

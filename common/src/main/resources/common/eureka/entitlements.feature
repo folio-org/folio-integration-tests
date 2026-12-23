@@ -14,6 +14,7 @@ Feature: prepare data for api test
     * def tenantParameters = 'loadSample=false,loadReference=' + loadReferenceRecords
     * def keycloakResponse = call read('classpath:common/eureka/keycloak.feature@getKeycloakMasterToken')
     * def keycloakMasterToken = keycloakResponse.response.access_token
+    * configure retry = { count: 6, interval: 10000 }
     Given url baseUrl
     Given path 'entitlements'
     And param tenantParameters = tenantParameters
@@ -22,7 +23,9 @@ Feature: prepare data for api test
     And request entitlementTemplate
     And header Authorization = 'Bearer ' + keycloakMasterToken
     And header x-okapi-token = keycloakMasterToken
+    * retry until responseStatus != 409
     When method POST
+    Then status 201
     * def flowId = response.flowId
 
     * configure retry = { count: 80, interval: 15000 }
