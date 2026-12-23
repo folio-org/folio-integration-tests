@@ -8,6 +8,9 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import static org.folio.test.config.TestParam.TEST_TENANT;
+import static org.folio.test.config.TestParam.TEST_TENANT_ID;
+
 @FolioTest(team = "athena", module = "mod-lists")
 public class ModListsTest extends TestBaseEureka {
     private static final String TEST_BASE_PATH =
@@ -26,7 +29,12 @@ public class ModListsTest extends TestBaseEureka {
 
     @AfterAll
     public void tearDown() {
-        runFeature("classpath:common/eureka/destroy-data.feature");
+        try {
+            runFeature("classpath:common/eureka/destroy-data.feature");
+        } finally {
+            System.clearProperty(TEST_TENANT.getValue());
+            System.clearProperty(TEST_TENANT_ID.getValue());
+        }
     }
 
     @Test
@@ -62,6 +70,11 @@ public class ModListsTest extends TestBaseEureka {
     @Test
     void testExport() {
         runFeatureTest("export");
+    }
+
+    @Test
+    void testExportMarcBytePositions() {
+        runFeatureTest("export-marc-byte-positions");
     }
 
     @Test
