@@ -13,6 +13,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 import java.util.List;
 import java.util.stream.Stream;
 
+import static org.folio.test.config.TestParam.TEST_TENANT;
+import static org.folio.test.config.TestParam.TEST_TENANT_ID;
+
 @FolioTest(team = "athena", module = "mod-fqm-manager")
 public class ModFqmManagerTest extends TestBaseEureka {
 
@@ -29,7 +32,12 @@ public class ModFqmManagerTest extends TestBaseEureka {
 
     @AfterAll
     public void tearDown() {
-        runFeature("classpath:athena/mod-fqm-manager/fqm-destroy-data.feature");
+        try {
+            runFeature("classpath:athena/mod-fqm-manager/fqm-destroy-data.feature");
+        } finally {
+            System.clearProperty(TEST_TENANT.getValue());
+            System.clearProperty(TEST_TENANT_ID.getValue());
+        }
     }
 
     static List<Arguments> features() {
@@ -44,6 +52,9 @@ public class ModFqmManagerTest extends TestBaseEureka {
                         "query/operators-array",
                         "query/per-entity-type",
                         "query/marc-fields",
+                        "query/marc-byte-positions-srs",
+                        "query/marc-byte-positions-instance",
+                        "query/marc-byte-positions-authority",
                         "query/special-field-tests",
                         "query/validation",
                         "consortia/consortia-fqm",

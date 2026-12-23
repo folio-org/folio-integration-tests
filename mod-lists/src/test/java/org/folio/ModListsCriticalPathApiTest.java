@@ -10,6 +10,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static org.folio.test.config.TestParam.TEST_TENANT;
+import static org.folio.test.config.TestParam.TEST_TENANT_ID;
+
 @FolioTest(team = "athena", module = "mod-lists")
 public class ModListsCriticalPathApiTest extends TestBaseEureka {
     private static final String TEST_BASE_PATH =
@@ -29,7 +32,12 @@ public class ModListsCriticalPathApiTest extends TestBaseEureka {
 
     @AfterAll
     public void tearDown() {
-        runFeature("classpath:common/eureka/destroy-data.feature");
+        try {
+            runFeature("classpath:common/eureka/destroy-data.feature");
+        } finally {
+            System.clearProperty(TEST_TENANT.getValue());
+            System.clearProperty(TEST_TENANT_ID.getValue());
+        }
     }
 
     @Test
