@@ -42,7 +42,7 @@ Feature: Run FQM queries for the MARC byte-position test cases
     * def totalRecords = response.totalRecords
     * def failureReason = karate.get('response.failureReason', null)
 
-  # Returns: rejected (true when the submit returned 400, or the query ended FAILED with a failureReason), detail
+  # Returns: rejected (true when the submit or the results request returned 400, or the query ended FAILED with a failureReason), detail
   @ExpectRejected
   Scenario: Submit a query that must be rejected
     Given path 'query'
@@ -57,6 +57,6 @@ Feature: Run FQM queries for the MARC byte-position test cases
     Given path 'query', queryId
     And retry until response.status != 'QUEUED' && response.status != 'IN_PROGRESS'
     When method GET
-    Then status 200
-    * def rejected = response.status == 'FAILED' && !!response.failureReason
-    * def detail = { fqlQuery: '#(fqlQuery)', submitStatus: '#(submitStatus)', response: '#(response)' }
+    * def getStatus = responseStatus
+    * def rejected = getStatus == 400 || (response.status == 'FAILED' && !!response.failureReason)
+    * def detail = { fqlQuery: '#(fqlQuery)', submitStatus: '#(submitStatus)', getStatus: '#(getStatus)', response: '#(response)' }

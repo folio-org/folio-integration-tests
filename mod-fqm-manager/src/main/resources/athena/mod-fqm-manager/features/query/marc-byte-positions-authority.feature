@@ -1,13 +1,14 @@
 @parallel=false
 Feature: FQM API: Query and retrieve MARC authority Leader and 008 byte positions in composite_authority_details
 
-  # TestRail C1632082 (FAT-29029). Steps 1-10 are here; step 11 (Lists export) is in mod-lists
+  # TestRail C1632082 (FAT-29029). Steps 1-12 are here; step 13 (Lists export) is in mod-lists
   # export-marc-byte-positions.feature.
   # Seed data: marc_authority_records_ldr_008.mrc (A1-A6), imported with a job profile that matches on 010 $a (update on
-  # match, create on non-match). The authorities are deleted after the scenario. The 008 steps (5-8, 9c) need
-  # MODFQMMGR-1224.
+  # match, create on non-match). The authorities are deleted after the scenario.
+  # Blanks are written and shown as \ (MODFQMMGR-1234); # and spaces are rejected. Leader positions past 22 are
+  # rejected with 400 Bad Request (MODFQMMGR-1234, "Reject Leader positions past 22").
   #
-  # Every query except the rejection step (9) is narrowed to the 6 seeded authorities with
+  # Every query except the rejection steps (9, 10 (a)-(b), 11 (a)-(b)) is narrowed to the 6 seeded authorities with
   # {"$and": [<query>, {"authority.id": {"$in": [<A1-A6 ids>]}}]}.
   # Match failures don't stop the scenario, so one run reports every failing step.
 
@@ -27,6 +28,10 @@ Feature: FQM API: Query and retrieve MARC authority Leader and 008 byte position
     * def run = function(query, fields) { return karate.call(util + 'run-position-query.feature@Query', { entityTypeId: entityTypeId, query: query, fields: fields || [], idField: idField, ids: seededIds }) }
     * def rejected = function(query) { return karate.call(util + 'run-position-query.feature@ExpectRejected', { entityTypeId: entityTypeId, query: query, idField: idField, ids: seededIds, narrowQuery: false }) }
     * def notRejected = function(queries) { return karate.filter(queries, function(q) { return !rejected(q).rejected }) }
+    * def rejectedAs = function(query, narrow) { return karate.call(util + 'run-position-query.feature@ExpectRejected', { entityTypeId: entityTypeId, query: query, idField: idField, ids: seededIds, narrowQuery: narrow }) }
+    * def badRequest = function(query) { return rejectedAs(query, true).submitStatus == 400 }
+    # The spec's "Use \ for a blank" message is only in the service log; the API failureReason is the generic "FQL Query ... is invalid".
+    * def blankRejected = function(query, narrow) { return rejectedAs(query, narrow).rejected }
     * def records = function(result) { return h.recordsOf(result.content, idField, ids) }
     * def column = function(result, name, labels) { return h.columnOf(result.content, idField, ids, name, labels) }
     * def cond = function(field, op, value) { var q = {}; q[field] = {}; q[field][op] = value; return q }
@@ -36,7 +41,7 @@ Feature: FQM API: Query and retrieve MARC authority Leader and 008 byte position
     * configure continueOnStepFailure = { enabled: true, continueAfter: false, keywords: ['match'] }
 
     # Step 1: a leader position is queryable and added to the results as its own column, holding only that position.
-    # (The "MARC LDR/05" label isn't part of the query API response; the export in step 11 checks position labels.)
+    # (The "MARC LDR/05" label isn't part of the query API response; the export in step 13 checks position labels.)
     * def r = run({ "marc_authority.marc_ldr_p05": { "$eq": "c" } })
     * match r.status == 'SUCCESS'
     * match records(r) == ['A2']
@@ -58,11 +63,9 @@ Feature: FQM API: Query and retrieve MARC authority Leader and 008 byte position
     * def r = run({ "marc_authority.marc_ldr_p05": { "$empty": false } })
     * match records(r) == ['A1', 'A2', 'A3', 'A4', 'A5', 'A6']
 
-    # Step 4: position 23 is never stored
-    * def r = run({ "marc_authority.marc_ldr_p23": { "$empty": true } })
-    * match records(r) == ['A1', 'A2', 'A3', 'A4', 'A5', 'A6']
-    * def r = run({ "marc_authority.marc_ldr_p23": { "$eq": "0" } })
-    * match records(r) == []
+    # Step 4: position 23 is rejected with 400 Bad Request, with $empty and with $eq
+    * match badRequest({ "marc_authority.marc_ldr_p23": { "$empty": true } }) == true
+    * match badRequest({ "marc_authority.marc_ldr_p23": { "$eq": "0" } }) == true
 
     # Step 5: 008 single position and range
     * def r = run({ "marc_authority.marc_008_p09": { "$eq": "a" } })
@@ -86,11 +89,28 @@ Feature: FQM API: Query and retrieve MARC authority Leader and 008 byte position
     * def r = run({ "marc_authority.marc_008_p45": { "$eq": "z" } })
     * match r.status == 'SUCCESS'
     * match records(r) == ['A4']
+    * def r = run({ "marc_authority.marc_008_p45": { "$empty": true } })
+    * match records(r) == ['A1', 'A2', 'A3', 'A5', 'A6']
+    * def r = run({ "marc_authority.marc_008_p45": { "$empty": false } })
+    * match records(r) == ['A4']
 
     # Step 9: rejections (not narrowed)
     * match notRejected([cond('marc_authority.marc_ldr_p6', '$eq', 'n'), cond('marc_authority.marc_ldr_p05', '$starts_with', 'n'), cond('marc_authority.marc_008_p09', '$contains', 'a')]) == []
 
-    # Step 10: position fields are recognized at query time and are not listed on the entity type
+    # Step 10: # or a space in an 008 range is rejected; \ is accepted
+    * match blankRejected(cond('marc_authority.marc_008_p08_10', '$eq', '#a#'), false) == true
+    * match blankRejected(cond('marc_authority.marc_008_p08_10', '$eq', ' a '), false) == true
+    * def r = run(cond('marc_authority.marc_008_p08_10', '$eq', '\\a\\'))
+    * match records(r) == ['A3']
+
+    # Step 11: # or a space in a whole 008 value is rejected; \ is accepted (A1 and A4 share a\ana at 008/23-27)
+    * match blankRejected(cond('marc_authority.marc_008', '$contains', 'a#ana'), false) == true
+    * match blankRejected(cond('marc_authority.marc_008', '$contains', 'a ana'), false) == true
+    * def r = run(cond('marc_authority.marc_008', '$contains', 'a\\ana'))
+    * match r.status == 'SUCCESS'
+    * match records(r) == ['A1', 'A4']
+
+    # Step 12: position fields are recognized at query time and are not listed on the entity type
     Given path 'entity-types', entityTypeId
     And param includeHidden = true
     When method GET
