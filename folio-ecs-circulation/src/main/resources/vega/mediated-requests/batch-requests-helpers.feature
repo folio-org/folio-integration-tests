@@ -87,3 +87,60 @@ Feature: Setup and assertions for batch request queues
     And match positionsFor(response.requests, secondRequestIds) == secondPositions
     * def firstRequests = karate.filter(response.requests, function(r) { return firstRequestIds.indexOf(r.id) != -1 })
     And match each firstRequests[*].requestType == 'Page'
+
+  @EditAndConfirmMediatedRequest
+  Scenario: edit a batch-created mediated request into an item-level page and confirm it in the secure tenant
+    # A batch submitted in the secure tenant creates mediated requests awaiting confirmation, not
+    # circulation requests. The batch does not set a request type, so this mirrors the UI's
+    # "Edit & confirm": set the type and pickup point, then confirm.
+    * configure headers = headersUniversity
+    Given path 'requests-mediated/mediated-requests', mediatedRequestId
+    When method GET
+    Then status 200
+    And match response.status == 'New - Awaiting confirmation'
+    And match response.itemId == itemId
+    * def created = response
+
+    # PUT replaces the whole record. Send each stored field rather than the enriched GET body.
+    Given path 'requests-mediated/mediated-requests', mediatedRequestId
+    And request
+      """
+      {
+        "id": "#(mediatedRequestId)",
+        "status": "New - Awaiting confirmation",
+        "requestType": "Page",
+        "fulfillmentPreference": "Hold Shelf",
+        "requestLevel": "Item",
+        "requestDate": "#(created.requestDate)",
+        "patronComments": "#(created.patronComments)",
+        "instanceId": "#(inventory.instanceId)",
+        "holdingsRecordId": "#(inventory.holdingId)",
+        "itemId": "#(itemId)",
+        "item": { "barcode": "#(itemBarcode)" },
+        "requesterId": "#(created.requesterId)",
+        "pickupServicePointId": "#(pickupServicePointId)"
+      }
+      """
+    When method PUT
+    Then status 204
+
+    # Confirm fails with 500 TenantPickingException, and changes nothing, until the item is indexed.
+    * configure retry = { count: 10, interval: 15000 }
+    Given path 'requests-mediated/mediated-requests', mediatedRequestId, 'confirm'
+    And retry until responseStatus == 204
+    When method POST
+    Then status 204
+
+    Given path 'requests-mediated/mediated-requests', mediatedRequestId
+    When method GET
+    Then status 200
+    And match response.status == 'Open - Not yet filled'
+    And match response.requestType == 'Page'
+    And match response.confirmedRequestId == '#uuid'
+    * def confirmedRequestId = response.confirmedRequestId
+
+    # Confirmation creates the secure patron's circulation request in the secure tenant.
+    Given path 'request-storage/requests', confirmedRequestId
+    When method GET
+    Then status 200
+    And match response contains { requesterId: '#(created.requesterId)', itemId: '#(itemId)', status: 'Open - Not yet filled' }

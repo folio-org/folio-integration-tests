@@ -21,7 +21,7 @@ function fn() {
   var randomNumbers = karate.properties['randomNumbers'] || (function() { return java.util.UUID.randomUUID().toString().replace('-', '').substring(0, 10); })();
   var centralTenant = 'consortium' + randomNumbers;
   var collegeTenant = 'college' + randomNumbers;
-  // Must match mod-requests-mediated's SECURE_TENANT_ID deployment setting.
+  // Must match the SECURE_TENANT_ID setting of mod-requests-mediated and mod-circulation-bff.
   var universityTenant = karate.properties['secureTenantName'] || 'universitymr1';
 
   var centralTenantId = karate.properties['centralTenantId'];
