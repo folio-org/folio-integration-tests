@@ -91,18 +91,24 @@ class FolioEcsCirculationTests extends TestBaseEureka {
 
   @Test
   @Order(4)
+  void batchRequestsSecurePatronTests() {
+    runFeature(MEDIATED_REQUESTS_BASE_PATH + "batch-requests-secure-patron.feature");
+  }
+
+  @Test
+  @Order(5)
   void folioEcsCirculationTests() {
     runFeatureTest("systemwide-service-points");
   }
 
   @Test
-  @Order(5)
+  @Order(6)
   void staffSlipsTests() {
     runFeature("classpath:vega/staff-slips/features/staff-slips.feature");
   }
 
   @Test
-  @Order(6)
+  @Order(7)
   void ecsRequestsTests() {
     runFeature(ECS_REQUESTS_BASE_PATH + "ecs-requests.feature");
   }
