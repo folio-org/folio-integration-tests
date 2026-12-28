@@ -95,6 +95,7 @@ Feature: Update Item Electronic access using "Delete all existing and add these"
     When method GET
     Then status 200
     And match response.electronicAccess == expectedElectronicAccess
+    * def initialVersion = parseInt(response._version)
 
     # Create MARC-to-Item mapping profile, Electronic access - "Delete all existing and add these"
     Given path 'data-import-profiles/mappingProfiles'
@@ -385,3 +386,5 @@ Feature: Update Item Electronic access using "Delete all existing and add these"
     When method GET
     Then status 200
     And match response.electronicAccess == expectedElectronicAccess
+    # Values are the same before and after, a higher version proves that the Item was written
+    And assert parseInt(response._version) > initialVersion
