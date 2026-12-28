@@ -53,6 +53,7 @@ Feature: Common ECS setup (inventory, circulation policies, ECS TLR, shadow-user
       | 'inventory-storage.service-points.item.post'                |
       | 'inventory-storage.holdings.item.post'                      |
       | 'inventory-storage.items.item.post'                         |
+      | 'inventory-storage.items.item.get'                          |
       | 'inventory-storage.instance-types.item.post'                |
       | 'inventory-storage.loan-types.item.post'                    |
       | 'inventory-storage.material-types.item.post'                |
@@ -65,9 +66,19 @@ Feature: Common ECS setup (inventory, circulation policies, ECS TLR, shadow-user
       | 'inventory.instances.item.post'                             |
       | 'inventory.items.item.post'                                 |
       | 'circulation-storage.circulation-rules.put'                 |
+      | 'circulation.rules.get'                                     |
+      | 'circulation.rules.put'                                     |
+      | 'circulation.rules.loan-policy.get'                         |
       | 'circulation-storage.loan-policies.item.post'               |
+      | 'circulation-storage.loan-policies.item.get'                |
       | 'circulation-storage.patron-notice-policies.item.post'      |
       | 'circulation-storage.request-policies.item.post'            |
+      | 'circulation-storage.requests.item.get'                     |
+      | 'circulation-storage.loans.item.get'                        |
+      | 'circulation.check-in-by-barcode.post'                      |
+      | 'circulation.renew-by-barcode.post'                         |
+      | 'circulation.override-patron-block.post'                    |
+      | 'circulation.override-renewal-block.post'                   |
       | 'lost-item-fees-policies.item.post'                         |
       | 'overdue-fines-policies.item.post'                          |
       | 'circulation.settings.item.post'                            |
@@ -79,6 +90,7 @@ Feature: Common ECS setup (inventory, circulation policies, ECS TLR, shadow-user
       | 'consortia.user-tenants.item.post'                          |
       | 'circulation-bff.requests.allowed-service-points.get'       |
       | 'circulation-bff.requests.post'                             |
+      | 'circulation-bff.loans.check-out-by-barcode.execute'        |
       | 'circulation.requests.item.post'                            |
       | 'search.index.instance-records.reindex.full.post'           |
       | 'circulation-bff.pick-slips.collection.get'                 |
