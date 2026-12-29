@@ -28,6 +28,8 @@ public class DataImportCriticalPathApiTest extends TestBaseEureka {
     TEST_BASE_PATH + "marc-records/marc-authorities/match/";
   private static final String MATCH_BIB_PATH =
     TEST_BASE_PATH + "marc-records/marc-bibs/match/";
+  private static final String UPDATE_BIB_PATH =
+    TEST_BASE_PATH + "marc-records/marc-bibs/update/";
 
   public DataImportCriticalPathApiTest() {
     super(new TestIntegrationService(new TestModuleConfiguration(TEST_BASE_PATH)), new TestRailService());
@@ -119,6 +121,13 @@ public class DataImportCriticalPathApiTest extends TestBaseEureka {
   @Test
   void bibComparisonPart() {
     feature(MATCH_BIB_PATH + "bib-comparison-part.feature")
+      .run();
+  }
+
+  // FAT-29844 / MODDICORE-516: C1554530.
+  @Test
+  void updateItemElectronicAccessReplaceExisting() {
+    feature(UPDATE_BIB_PATH + "update-item-electronic-access-replace-existing.feature")
       .run();
   }
 }
