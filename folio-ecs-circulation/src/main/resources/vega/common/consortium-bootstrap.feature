@@ -97,6 +97,7 @@ Feature: Bootstrap the shared ECS consortium (tenants + consortium registration)
       | 'circulation.settings.item.post'                            |
       | 'circulation-bff.requests.allowed-service-points.get'       |
       | 'circulation-bff.requests.post'                             |
+      | 'circulation-bff.loans.check-out-by-barcode.execute'        |
       | 'circulation-bff.pick-slips.collection.get'                 |
       | 'circulation-bff.search-slips.collection.get'               |
       | 'lost-item-fees-policies.item.post'                         |
