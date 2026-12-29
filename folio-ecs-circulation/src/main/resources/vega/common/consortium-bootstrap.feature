@@ -43,6 +43,7 @@ Feature: Bootstrap the shared ECS consortium (tenants + consortium registration)
       | 'mod-tlr'                 |
       | 'mod-search'              |
       | 'mod-requests-mediated'   |
+      | 'mod-patron'              |
 
     # Shared permissions for all suites; keep this table duplicate-free.
     * table userPermissions
@@ -115,6 +116,9 @@ Feature: Bootstrap the shared ECS consortium (tenants + consortium registration)
       | 'requests-mediated.batch-mediated-requests.item.post'       |
       | 'requests-mediated.batch-mediated-requests.item.get'        |
       | 'requests-mediated.batch-mediated-requests.batch-details.collection.get' |
+      | 'patron.settings.item.post'                                 |
+      | 'patron.settings.collection.get'                            |
+      | 'patron.account.item.get'                                   |
 
     # Remove leftovers before creating tenants. Resolve IDs by name first.
     * configure abortedStepsShouldPass = true
