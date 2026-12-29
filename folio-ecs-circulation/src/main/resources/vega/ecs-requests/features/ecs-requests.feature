@@ -187,10 +187,10 @@ Feature: ECS ILR and TLR requests creation via mod-circulation-bff
   # The member tenant of the ECS suites is the university tenant (see ecs-requests-variables.feature).
   # In the central tenant the Check out app goes through mod-circulation-bff, which hands ECS check-outs to mod-tlr:
   # mod-tlr dry-runs the check-out in the item's tenant, copies the loan policy found there into the central tenant and
-  # forces it on the loan. That is how "the loan policy from the member tenant" applies, so only the member tenant gets
-  # the non-renewable rule; the central rules keep their renewable fallback policy. Step 2 thus also checks that the
-  # renewal uses the loan's own policy (mod-circulation with ECS_TLR_FEATURE_ENABLED=true); with the central fallback
-  # policy mod-circulation answers OVERRIDE_RENEWAL_NOT_ALLOWED_FOR_CURRENT_LOAN instead.
+  # forces it on the loan. That is how "the loan policy from the member tenant" applies; the scenario asserts it.
+  # On renewal, mod-circulation reuses the loan's own policy only for a recognised ECS loan (ECS_TLR_FEATURE_ENABLED=true);
+  # otherwise it resolves the policy from the central rules. The central tenant therefore gets a non-renewable rule for
+  # the patron's group as well, as C1528161 does for the secure tenant.
   @C1528160
   Scenario: renew-by-barcode override validation errors on a non-renewable loan created via ECS item-level request
     * def createPatronUser = read('classpath:vega/mediated-requests/mediated-requests-init-data.feature@CreatePatronUser')
@@ -263,9 +263,22 @@ Feature: ECS ILR and TLR requests creation via mod-circulation-bff
     # Prerequisites: the member tenant's loan policy that applies to this patron does not allow renewals
     * def memberRule = call ensureNonRenewableRule { tenant: '#(universityTenant)', okapitoken: '#(uniOkapitoken)', patronGroupId: '#(patron.groupId)' }
     * def memberLoanPolicyId = memberRule.policyId
-    # mod-circulation refreshes its rules cache asynchronously: wait until the member tenant resolves the new policy for this item and patron
-    * configure headers = headersUniversity
+    # The renewal falls back to the central rules unless mod-circulation recognises the ECS loan, so central gets the same kind of rule
+    * def centralRule = call ensureNonRenewableRule { tenant: '#(centralTenant)', okapitoken: '#(centralOkapitoken)', patronGroupId: '#(patron.groupId)' }
+    # mod-circulation refreshes its rules cache asynchronously: wait until both tenants resolve the new policies
+    # (a patron-group rule matches any item, so the central check uses the central ECS item attributes)
     * configure retry = { count: 24, interval: 5000 }
+    * configure headers = headersCentral
+    Given path 'circulation/rules/loan-policy'
+    And param item_type_id = ecsMaterialTypeId
+    And param loan_type_id = ecsLoanTypeId
+    And param patron_type_id = patron.groupId
+    And param location_id = ecsLocationId
+    And retry until responseStatus == 200 && response.loanPolicyId == centralRule.policyId
+    When method GET
+    Then status 200
+
+    * configure headers = headersUniversity
     Given path 'circulation/rules/loan-policy'
     And param item_type_id = uniMaterialTypeId
     And param loan_type_id = uniLoanTypeId
