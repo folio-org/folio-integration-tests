@@ -27,6 +27,7 @@ Feature: data-import ECS integration tests
       | 'change-manager.jobExecutions.children.collection.get'        |
       | 'change-manager.jobExecutions.item.get'                       |
       | 'change-manager.jobexecutions.delete'                         |
+      | 'consortia.data-import.central-record-update.execute'         |
       | 'converter-storage.actionprofile.collection.get'              |
       | 'converter-storage.actionprofile.delete'                      |
       | 'converter-storage.actionprofile.post'                        |
