@@ -34,4 +34,9 @@ class QuickMarcExtendedTest extends TestBaseEureka {
     void editQuickMarcJson() {
         runFeatureTest("quick-marc-edit-bib-record.feature");
     }
+
+    @Test
+    void restoreSpecificationRulesWithPreserveLocal() {
+        runFeatureTest("record-specifications-sync-preserve-local.feature");
+    }
 }

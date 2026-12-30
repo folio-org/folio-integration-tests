@@ -59,11 +59,20 @@ Feature: mod-quick-marc integration tests
       | 'source-storage.source-records.collection.get'                           |
       | 'source-storage.source-records.item.get'                                 |
       | 'specification-storage.field.indicators.item.post'                       |
+      | 'specification-storage.field.indicators.collection.get'                  |
+      | 'specification-storage.field.subfields.collection.get'                   |
       | 'specification-storage.field.subfields.item.post'                        |
       | 'specification-storage.indicator.indicator-codes.item.post'              |
+      | 'specification-storage.indicator.indicator-codes.collection.get'         |
+      | 'specification-storage.indicator-codes.item.delete'                      |
+      | 'specification-storage.fields.item.put'                                  |
+      | 'specification-storage.fields.item.delete'                               |
+      | 'specification-storage.specification.fields.collection.get'              |
+      | 'specification-storage.specification.item.sync.execute'                  |
       | 'specification-storage.specification.fields.item.post'                   |
       | 'specification-storage.specifications.item.get'                          |
       | 'specification-storage.subfields.item.put'                               |
+      | 'specification-storage.subfields.item.delete'                            |
       | 'specification-storage.specification.rules.item.patch'                   |
       | 'specification-storage.specifications.collection.get'                    |
       | 'authorities.config.groups.settings.collection.get'                      |
