@@ -20,6 +20,7 @@ class DataImportConsortiaExtendedApiTest extends TestBaseEureka {
   private static final String TEST_BASE_PATH = "classpath:promin/data-import/features/";
   private static final String DELETE_AUTHORITY_BASE_PATH =
     "classpath:promin/data-import/features/marc-records/marc-authorities/delete/consortia/";
+  private static final String UPDATE_BIB_BASE_PATH = TEST_BASE_PATH + "marc-records/marc-bibs/update/consortia/";
 
   public DataImportConsortiaExtendedApiTest() {
     super(new TestIntegrationService(new TestModuleConfiguration(TEST_BASE_PATH)), new TestRailService());
@@ -65,6 +66,13 @@ class DataImportConsortiaExtendedApiTest extends TestBaseEureka {
   @Test
   void deleteSharedAuthorityFromMemberTenant() {
     feature(DELETE_AUTHORITY_BASE_PATH + "delete-shared-authority-consortia-member-tenant.feature")
+      .reportDir(timestampedReportDir())
+      .run();
+  }
+
+  @Test
+  void updateLocalMarcBibWithFailedShareMatchedBy999ffi() {
+    feature(UPDATE_BIB_BASE_PATH + "update-local-marc-bib-failed-share-match-999ffi.feature")
       .reportDir(timestampedReportDir())
       .run();
   }
